@@ -25,6 +25,19 @@ public partial class ZoneTrigger : Area3D
 		BodyEntered += OnBodyEntered;
 	}
 
+	/// <summary>Si ya hay una conversación abierta, espera a que termine: la de la zona no se pierde.</summary>
+	private void StartDialogue()
+	{
+		if (DialogueManager.Instance == null || DialogueManager.Instance.Start(Dialogue))
+			return;
+		void Retry(string _)
+		{
+			Events.Bus.DialogueFinished -= Retry;
+			Callable.From(StartDialogue).CallDeferred();
+		}
+		Events.Bus.DialogueFinished += Retry;
+	}
+
 	private void OnBodyEntered(Node3D body)
 	{
 		if (body is not Player || (Once && _fired))
@@ -37,7 +50,7 @@ public partial class ZoneTrigger : Area3D
 		if (Channel != "")
 			Events.Trigger(Channel);
 		if (Dialogue != "")
-			DialogueManager.Instance?.Start(Dialogue);
+			StartDialogue();
 		if (Radio != "")
 		{
 			string[] parts = Radio.Split('|', 2);

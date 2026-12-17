@@ -17,6 +17,7 @@ public partial class StoryDirector : Node
 		["relay_mercado"] = new("relay1_done", "Reinicia el repetidor del Polígono Industrial", "relays", "industrial"),
 		["relay_industrial"] = new("relay2_done", "Reinicia el repetidor del Puerto", "relays", "puerto"),
 		["relays_all"] = new("relays_all", "Entra en la Plaza Central y detén a NODO", "boss_arena", ""),
+		["boss_lock"] = new("", "Derrota al Gólem: esquiva el láser y las embestidas con Espacio, derriba los misiles", "", ""),
 		["boss_defeated"] = new("boss_end", "", "", ""),
 	};
 

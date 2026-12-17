@@ -182,6 +182,25 @@ public class WorldTests
 	}
 
 	[GodotTest]
+	public static async Task ZoneDialogueWaitsForOpenConversation(TestContext t)
+	{
+		GameState.Instance.NewGame();
+		Ground(t);
+		var zone = new ZoneTrigger { Dialogue = "vigia", Size = new Vector3(6, 6, 6), Position = new Vector3(20, 0, 0) };
+		t.Scratch.AddChild(zone);
+		Player player = SpawnPlayer(t, Vector3.Zero);
+		await t.PhysicsFrames(3);
+		DialogueManager.Instance.Start("relay1_done");
+		player.GlobalPosition = new Vector3(20, 0, 0);
+		await t.PhysicsFrames(4);
+		t.Equal("relay1_done", DialogueManager.Instance.CurrentId, "sigue la conversación abierta");
+		DialogueManager.Instance.Finish();
+		await t.ProcessFrames(3);
+		t.Check(DialogueManager.Instance.Active && DialogueManager.Instance.CurrentId == "vigia", "la de la zona se abre al terminar la otra");
+		DialogueManager.Instance.Finish();
+	}
+
+	[GodotTest]
 	public static async Task GolemChangesPhaseAndIsDefeated(TestContext t)
 	{
 		GameState.Instance.NewGame();

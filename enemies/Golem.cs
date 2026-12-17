@@ -187,7 +187,7 @@ public partial class Golem : Enemy
 		{
 			var g = (Golem)Owner;
 			g.Vulnerable = true;
-			g.Rig.Flash(new Color(1.0f, 0.3f, 0.2f), 2.5);
+			g.Rig.Flash(new Color(1.0f, 0.3f, 0.2f), 2.5, 0.45f);
 			Events.Sound("boss_roar", g.GlobalPosition);
 			Events.Shake(0.8f);
 			Events.Bus.EmitSignal(Events.SignalName.BossPhaseChanged, g.Phase);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 
@@ -24,6 +25,8 @@ public partial class Playtest : SceneTree
 		_scenarios["tutorial"] = Tutorial;
 		_scenarios["continue"] = ContinueFlow;
 		_scenarios["endings"] = Endings;
+		_scenarios["perf"] = Perf;
+		_scenarios["boss"] = BossShots;
 		string[] args = OS.GetCmdlineUserArgs();
 		string name = args.Length > 0 ? args[0] : "arena";
 		_ = Run(name);
@@ -201,6 +204,84 @@ public partial class Playtest : SceneTree
 			await Seconds(2.9);
 			Shot($"final_{ending}");
 		}
+	}
+
+	/// <summary>Rendimiento en la escena más cargada (defensa del repetidor industrial), con calidad
+	/// alta y en modo rendimiento. Mide el tiempo real de cada fotograma.</summary>
+	private async Task Perf()
+	{
+		const float p = 48.66f;
+		foreach (bool performance in new[] { false, true })
+		{
+			Settings.SetPerformance(performance);
+			GameState.Instance.NewGame();
+			await Load("res://level/city.tscn");
+			await Seconds(1.6);
+			DialogueManager.Instance.Finish();
+			_player = (Player)GetFirstNodeInGroup("player");
+			Events.Trigger("relay_mercado");
+			var relay = CurrentScene.GetNode<Relay>("Gameplay/RepetidorIndustrial");
+			Teleport(relay.GlobalPosition + new Vector3(4, 0, 4));
+			await Seconds(0.5);
+			relay.Machine.Send("activate");
+			var times = new List<double>();
+			ulong last = Time.GetTicksUsec();
+			double elapsed = 0;
+			while (elapsed < 20.0)
+			{
+				await FightTick(relay.GlobalPosition, 6.0f);
+				// FightTick espera 0,1 s; además medimos los fotogramas sueltos de ese intervalo.
+				ulong now = Time.GetTicksUsec();
+				elapsed += (now - last) / 1e6;
+				last = now;
+				times.Add(1.0 / Mathf.Max(Engine.GetFramesPerSecond(), 1));
+			}
+			Release("fire");
+			SetMove(Vector3.Zero);
+			times.Sort();
+			double avgFps = 1.0 / (times.Sum() / times.Count);
+			double p5 = 1.0 / times[(int)(times.Count * 0.95)];
+			Log($"modo rendimiento {performance}: FPS medio {avgFps:0}, percentil 5 {p5:0}, enemigos vivos {GetNodesInGroup("enemies").Count}");
+		}
+		Settings.SetPerformance(false);
+	}
+
+	/// <summary>Capturas de cada ataque del jefe mientras el bot pelea.</summary>
+	private async Task BossShots()
+	{
+		const float p = 48.66f;
+		HookEvents();
+		GameState.Instance.NewGame();
+		await Load("res://level/city.tscn");
+		await Seconds(1.6);
+		DialogueManager.Instance.Finish();
+		_player = (Player)GetFirstNodeInGroup("player");
+		foreach (string ch in new[] { "tutorial", "relay_mercado", "relay_industrial", "relays_all" })
+			Events.Trigger(ch);
+		// Los canales abren barreras y encolan sus diálogos: se cierran todos antes de entrar.
+		for (int i = 0; i < 30; i++)
+		{
+			await Seconds(0.2);
+			DialogueManager.Instance.Finish();
+		}
+		Teleport(new Vector3(1.5f * p, 0, 1.5f * p + 8));
+		await TalkThrough("boss_intro");
+		var golem = (Golem)GetFirstNodeInGroup("boss");
+		var seen = new HashSet<string>();
+		double t = 0;
+		while (t < 90 && golem.Machine.CurrentName != "Defeated")
+		{
+			await FightTick(golem.GlobalPosition, 15.0f);
+			t += 0.1;
+			string attack = golem.Attacks.CurrentName;
+			// Captura a mitad de cada ataque nuevo (cuando ya se ve el aviso o el efecto).
+			if (attack is "LaserSweep" or "Barrage" or "Charge" or "Slam" && golem.Attacks.TimeInState > 0.9 && seen.Add(attack))
+			{
+				Shot($"jefe_{attack.ToLower()}");
+				Log($"captura de {attack} en fase {golem.Phase}");
+			}
+		}
+		Log($"jefe {golem.Machine.CurrentName} en {t:0} s, vida jugador {GameState.Instance.Health}, ataques vistos: {string.Join(", ", seen)}");
 	}
 
 	// --- Recorrido a pie por la malla de navegación ---
