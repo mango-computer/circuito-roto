@@ -45,8 +45,13 @@ rojos explotan en cadena.
   deciden qué finales puedes elegir (reinicio, simbiosis o demolición).
 - **Mejoras** con chatarra: bláster, refrigeración, blindaje y pulso.
 - **Audio sintetizado** en C# (efectos y dos bucles de música que se cruzan con el combate).
-- Título, pausa, opciones (volumen, pantalla completa), derrota con reaparición en la última
-  estación de carga y pantalla de final con estadísticas.
+- **Radio de Chispa**: pistas al pasar por las calles sin detener la partida.
+- **Autoguardado** en estaciones de carga y repetidores (escritura atómica con copia `.bak`) y
+  botón **Continuar** en el título.
+- **El final se ve en la ciudad**: cae la noche y las farolas se encienden en cadena, o la ciudad
+  se queda a oscuras.
+- Título, pausa, opciones (volumen, pantalla completa, modo rendimiento), derrota con reaparición
+  en la última estación de carga y pantalla de final con estadísticas.
 
 ## Arquitectura
 
@@ -88,6 +93,11 @@ tests/      pruebas automáticas en C#
 # Bot que juega la partida entera y guarda capturas en shots/
 ~/godot/godot.sh --path . --script res://tools/Playtest.cs -- story
 ```
+
+Otros escenarios del bot (`-- <nombre>`): `arena`, `combat`, `tour` (capturas de cada distrito),
+`route` (recorre la ciudad por la malla de navegación y avisa de atascos), `tutorial`, `continue`
+(guarda, sale al título y continúa), `endings`, `perf` (FPS en la escena más cargada) y `boss`.
+La galería de robots: `~/godot/godot.sh --path . --script res://tools/RobotGallery.cs`.
 
 ## Recursos y licencias
 
