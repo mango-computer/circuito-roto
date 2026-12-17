@@ -26,7 +26,12 @@ public partial class StoryDirector : Node
 	{
 		Events.Bus.TriggerFired += OnTrigger;
 		Events.Bus.DialogueFinished += OnDialogueFinished;
-		// El primer diálogo, después del fundido de entrada. Si se reaparece tras cargar, no se repite.
+		if (GameState.Instance.StoryFlag("intro_seen"))
+		{
+			GetTree().CreateTimer(1.2).Timeout += RestoreObjective;
+			return;
+		}
+		// El primer diálogo, después del fundido de entrada.
 		if (!GameState.Instance.StoryFlag("intro_seen"))
 			GetTree().CreateTimer(1.4).Timeout += () =>
 			{
@@ -52,6 +57,21 @@ public partial class StoryDirector : Node
 			return;
 		if (!DialogueManager.Instance.Start(beat.Dialogue))
 			_pending.Enqueue(beat.Dialogue); // Ya había una conversación abierta: va después.
+	}
+
+	/// <summary>Al continuar un guardado: el objetivo y la flecha según lo que ya está hecho.</summary>
+	private void RestoreObjective()
+	{
+		GameState gs = GameState.Instance;
+		string beat = !gs.StoryFlag("broken_tutorial") ? "game_start"
+			: !gs.IsRelayOnline("mercado") ? "tutorial"
+			: !gs.IsRelayOnline("industrial") ? "relay_mercado"
+			: !gs.IsRelayOnline("puerto") ? "relay_industrial"
+			: "relays_all";
+		Beat b = Beats[beat];
+		Events.Objective(b.Objective);
+		PointAt(b);
+		Events.Message("Partida recuperada en la última estación de carga", 3.0f);
 	}
 
 	private void OnDialogueFinished(string id)

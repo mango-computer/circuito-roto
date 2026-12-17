@@ -11,6 +11,8 @@ public partial class Npc : Node3D
 	[Export] public string Prompt { get; set; } = "Hablar";
 	[Export] public bool Once { get; set; }
 	[Export] public string DisplayName { get; set; } = "";
+	/// <summary>Variable de la historia que, si ya tiene valor, desactiva la conversación (p. ej. vigia_choice).</summary>
+	[Export] public string DoneFlag { get; set; } = "";
 
 	public RobotRig Rig { get; private set; }
 
@@ -31,6 +33,8 @@ public partial class Npc : Node3D
 		_interact.AddChild(new CollisionShape3D { Shape = new CylinderShape3D { Radius = Rig.Radius + 3.0f, Height = 5.0f }, Position = Vector3.Up * 2.5f });
 		AddChild(_interact);
 		_interact.Interacted += OnInteracted;
+		if (DoneFlag != "" && GameState.Instance.Story.TryGetValue(DoneFlag, out object done) && done is true or string { Length: > 0 })
+			_interact.Enabled = false;
 		if (DisplayName != "")
 		{
 			_name = new Label3D

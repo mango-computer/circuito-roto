@@ -249,25 +249,26 @@ public partial class CityBuilder : SceneTree
 			if (r < 1)
 				DeadEnd(ring, Cross(3, r), Vector3.Right);
 		}
-		// Edificios de fondo mirando a las calles exteriores (el lado este del puerto es agua).
+		// Edificios de fondo con la fachada hacia las calles exteriores y el cuerpo hacia fuera de la
+		// ciudad (el giro lleva +Z local a la dirección de la fachada). El lado este del puerto es agua.
 		string[] kinds = { "Building_Medium_2_001", "Building_Large_2", "Building_Small_1" };
 		int k = 0;
 		for (int c = 0; c < 3; c++)
 		{
 			float x = (c + 0.5f) * P;
-			PlaceBuilding(ring, kinds[k++ % 3], new Vector3(x - 9, 0, -Kerb), 180.0f);
-			PlaceBuilding(ring, kinds[k++ % 3], new Vector3(x + 10, 0, -Kerb), 180.0f);
-			PlaceBuilding(ring, kinds[k++ % 3], new Vector3(x - 9, 0, 2 * P + Kerb), 0.0f);
-			PlaceBuilding(ring, kinds[k++ % 3], new Vector3(x + 10, 0, 2 * P + Kerb), 0.0f);
+			PlaceBuilding(ring, kinds[k++ % 3], new Vector3(x - 9, 0, -Kerb), 0.0f);
+			PlaceBuilding(ring, kinds[k++ % 3], new Vector3(x + 10, 0, -Kerb), 0.0f);
+			PlaceBuilding(ring, kinds[k++ % 3], new Vector3(x - 9, 0, 2 * P + Kerb), 180.0f);
+			PlaceBuilding(ring, kinds[k++ % 3], new Vector3(x + 10, 0, 2 * P + Kerb), 180.0f);
 		}
 		for (int r = 0; r < 2; r++)
 		{
 			float z = (r + 0.5f) * P;
-			PlaceBuilding(ring, kinds[k++ % 3], new Vector3(-Kerb, 0, z - 9), -90.0f);
-			PlaceBuilding(ring, kinds[k++ % 3], new Vector3(-Kerb, 0, z + 10), -90.0f);
+			PlaceBuilding(ring, kinds[k++ % 3], new Vector3(-Kerb, 0, z - 9), 90.0f);
+			PlaceBuilding(ring, kinds[k++ % 3], new Vector3(-Kerb, 0, z + 10), 90.0f);
 		}
-		PlaceBuilding(ring, "Building_Large_2", new Vector3(3 * P + Kerb, 0, 0.5f * P - 9), 90.0f);
-		PlaceBuilding(ring, "Building_Small_1", new Vector3(3 * P + Kerb, 0, 0.5f * P + 10), 90.0f);
+		PlaceBuilding(ring, "Building_Large_2", new Vector3(3 * P + Kerb, 0, 0.5f * P - 9), -90.0f);
+		PlaceBuilding(ring, "Building_Small_1", new Vector3(3 * P + Kerb, 0, 0.5f * P + 10), -90.0f);
 		// Agua del puerto al este de la calle V(3,1).
 		var water = Add(ring, new MeshInstance3D
 		{
@@ -390,19 +391,19 @@ public partial class CityBuilder : SceneTree
 		Wall(b, Corner(0, 1, -1, 1), Corner(0, 1, 1, 1));
 		Wall(b, Corner(0, 1, -1, -1), Corner(0, 1, -1, 1));
 		Wall(b, Corner(0, 1, 1, -1), Corner(0, 1, 1, 1));
-		var gate = Add(b, new Barricade { Name = "BarricadaTutorial", Width = 10.0f, Destructible = true, MaxHealth = 30, Channel = "tutorial" });
+		var gate = Add(b, new Barricade { Name = "BarricadaTutorial", Width = 10.0f, Destructible = true, MaxHealth = 12, Channel = "tutorial" });
 		gate.Position = Corner(0, 1, 0, -1) + Vector3.Up * Lift;
 		gate.AddToGroup("tutorial_barricade", true);
-		var barrel = Add(b, new ExplosiveBarrel { Name = "BarrilTutorial" });
+		var barrel = Add(b, new ExplosiveBarrel { Name = "BarrilTutorial", Hint = "¡Dispárame!" });
 		barrel.Position = Corner(0, 1, 0, -1) + new Vector3(3.5f, Lift, 2.5f);
 		var barrel2 = Add(b, new ExplosiveBarrel { Name = "BarrilPrueba" });
-		barrel2.Position = BlockCenter(0, 1) + new Vector3(-8, Lift, 4);
+		barrel2.Position = BlockCenter(0, 1) + new Vector3(-8, Lift, -6);
 		// Taller al fondo, con la fachada hacia el patio.
 		PlaceBuilding(b, "Building_Small_1", Corner(0, 1, -0.35f, 1) + new Vector3(0, 0, -12.6f), 180.0f);
 		foreach (Vector3 offset in new[] { new Vector3(8, 0, 8), new Vector3(11, 0, 4), new Vector3(10, 0, 10) })
 			Add(b, new Crate { Name = $"Caja_{_counter++}", Size = new Vector3(2.0f, 1.6f, 2.0f), Tint = new Color(0.45f, 0.4f, 0.3f), Position = BlockCenter(0, 1) + offset + Vector3.Up * Lift });
 		var chispa = Add(_gameplay, new Npc { Name = "Chispa", RobotId = "chispa", Dialogue = "intro", Prompt = "Hablar con Chispa", DisplayName = "Chispa" });
-		chispa.Position = BlockCenter(0, 1) + new Vector3(-4, Lift, 4);
+		chispa.Position = BlockCenter(0, 1) + new Vector3(2, Lift, -4);
 		chispa.RotationDegrees = new Vector3(0, 30, 0);
 		var station = Add(_gameplay, new ChargeStation { Name = "EstacionTaller", StationName = "Estación del taller" });
 		station.Position = BlockCenter(0, 1) + new Vector3(6, Lift, 6);
@@ -429,11 +430,11 @@ public partial class CityBuilder : SceneTree
 		cargo.Position = BlockCenter(0, 0) + new Vector3(-11.5f, Lift, -8);
 		cargo.RotationDegrees = new Vector3(0, -60, 0);
 		var station = Add(_gameplay, new ChargeStation { Name = "EstacionMercado", StationName = "Estación del Mercado" });
-		station.Position = BlockCenter(0, 0) + new Vector3(-11, Lift, 2);
+		station.Position = BlockCenter(0, 0) + new Vector3(-11, Lift, -2);
 		ZoneTriggerAt(_gameplay, "ZonaMercado", BlockCenter(0, 0), new Vector3(BlockSize, 6, BlockSize), "El Mercado");
 		Enemy(_enemies, "guardian", BlockCenter(0, 0) + new Vector3(8, 0, -9), 200);
-		Enemy(_enemies, "recon", BlockCenter(0, 0) + new Vector3(4, 0, 4), 150);
-		Enemy(_enemies, "recon", BlockCenter(0, 0) + new Vector3(-4, 0, 5), 210);
+		Enemy(_enemies, "recon", BlockCenter(0, 0) + new Vector3(6, 0, 0), 150);
+		Enemy(_enemies, "recon", BlockCenter(0, 0) + new Vector3(-5, 0, -1), 210);
 	}
 
 	private void Oficinas()
@@ -493,7 +494,7 @@ public partial class CityBuilder : SceneTree
 		Add(b, new Crate { Name = "ContenedorAlto", Tint = colors[2], Size = new Vector3(6, 2.6f, 2.6f), Position = BlockCenter(2, 1) + new Vector3(-10, 2.75f, -9) });
 		var relay = Add(_gameplay, new Relay { Name = "RepetidorPuerto", RelayId = "puerto", DisplayName = "Repetidor del Puerto", Waves = "0:spider*1,recon*2;11:fighter*1,recon*1;21:tank*1,spider*1;30:recon*2", UploadTime = 34.0f });
 		relay.Position = BlockCenter(2, 1) + new Vector3(0, Lift, 1);
-		var vigia = Add(_gameplay, new Npc { Name = "Vigia", RobotId = "guardian", Dialogue = "vigia", Prompt = "Examinar al Vigía", DisplayName = "Vigía", Once = true });
+		var vigia = Add(_gameplay, new Npc { Name = "Vigia", RobotId = "guardian", Dialogue = "vigia", Prompt = "Examinar al Vigía", DisplayName = "Vigía", Once = true, DoneFlag = "vigia_choice" });
 		vigia.Position = BlockCenter(2, 1) + new Vector3(10, Lift, 4);
 		vigia.RotationDegrees = new Vector3(0, -120, 0);
 		var station = Add(_gameplay, new ChargeStation { Name = "EstacionPuerto", StationName = "Estación del Puerto" });
@@ -603,7 +604,8 @@ public partial class CityBuilder : SceneTree
 
 	private void Systems()
 	{
-		Vector3 start = BlockCenter(0, 1) + new Vector3(0, 0, 6);
+		// En el patio del taller, fuera del edificio (que ocupa el cuadrante suroeste del recinto).
+		Vector3 start = BlockCenter(0, 1) + new Vector3(6, 0, -1);
 		Instance(_root, "res://player/player.tscn", start, 180.0f, "Player");
 		var cam = Add(_root, new CameraRig { Name = "CameraRig" });
 		cam.TargetPath = "../Player";

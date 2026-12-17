@@ -146,11 +146,14 @@ public partial class TitleScreen : Node3D
 	private void ShowMain()
 	{
 		ClearMenu();
+		if (SaveGame.Exists())
+			UiKit.Button(_menu, "Continuar", () => GameFlow.Instance.ContinueGame()).CallDeferred(Control.MethodName.GrabFocus);
 		Button play = UiKit.Button(_menu, "Nueva partida", () => GameFlow.Instance.StartNewGame());
 		UiKit.Button(_menu, "Opciones", ShowOptions);
 		UiKit.Button(_menu, "Controles", ShowControls);
 		UiKit.Button(_menu, "Salir", () => GetTree().Quit());
-		play.CallDeferred(Control.MethodName.GrabFocus);
+		if (!SaveGame.Exists())
+			play.CallDeferred(Control.MethodName.GrabFocus);
 	}
 
 	private void ShowOptions()

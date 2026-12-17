@@ -33,6 +33,9 @@ public partial class Hud : CanvasLayer
 	private Control _arrow;
 	private Label _arrowDistance;
 	private Control _crosshair;
+	private ColorRect _vignette;
+	private ShaderMaterial _vignetteMat;
+	private bool _lowHealth;
 	private Tween _messageTween;
 	private Tween _zoneTween;
 	private Vector3 _markerAt;
@@ -171,6 +174,13 @@ public partial class Hud : CanvasLayer
 
 		_crosshair = new Crosshair { MouseFilter = Control.MouseFilterEnum.Ignore };
 		_root.AddChild(_crosshair);
+
+		// Viñeta roja que late cuando queda poca integridad.
+		_vignetteMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://ui/vignette.gdshader") };
+		_vignette = new ColorRect { Material = _vignetteMat, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+		_vignette.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+		_root.AddChild(_vignette);
+		_root.MoveChild(_vignette, 0);
 	}
 
 	private static (ProgressBar, Label) Bar(Container parent, string title, Color color, int height)
@@ -221,6 +231,11 @@ public partial class Hud : CanvasLayer
 		t.TweenProperty(_health, "value", (double)ratio, 0.2);
 		_healthText.Text = $"{health} / {max}";
 		SetFill(_health, ratio < 0.3f ? Danger : new Color(0.35f, 0.95f, 0.55f));
+		bool low = health > 0 && ratio < 0.3f;
+		if (low && !_lowHealth)
+			Events.Sound("alarm", Vector3.Zero);
+		_lowHealth = low;
+		_vignette.Visible = low;
 	}
 
 	private void OnHeat(float heat, bool overheated)

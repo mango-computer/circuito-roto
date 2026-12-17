@@ -49,6 +49,11 @@ public partial class Player : CharacterBody3D, IDamageable
 		GameState gs = GameState.Instance;
 		if (!gs.Running)
 			gs.NewGame();
+		if (gs.ResumeAtCheckpoint)
+		{
+			gs.ResumeAtCheckpoint = false;
+			GlobalPosition = gs.CheckpointPosition + new Vector3(0, 0, 4.0f);
+		}
 		if (!gs.HasCheckpoint)
 			gs.SetCheckpoint(GlobalPosition);
 

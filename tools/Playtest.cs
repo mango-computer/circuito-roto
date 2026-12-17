@@ -20,6 +20,7 @@ public partial class Playtest : SceneTree
 		_scenarios["combat"] = CombatBot;
 		_scenarios["tour"] = Tour;
 		_scenarios["story"] = Story;
+		_scenarios["route"] = Route;
 		string[] args = OS.GetCmdlineUserArgs();
 		string name = args.Length > 0 ? args[0] : "arena";
 		_ = Run(name);
@@ -105,6 +106,70 @@ public partial class Playtest : SceneTree
 				Log($"{n.Name} visible en {d.GlobalPosition} escala {d.Scale.X:0.0}");
 	}
 
+	// --- Recorrido a pie por la malla de navegación ---
+
+	/// <summary>Sin enemigos y con las barreras abiertas, camina del taller a cada repetidor y a la
+	/// plaza siguiendo la malla de navegación con las teclas de movimiento. Avisa de atascos.</summary>
+	private async Task Route()
+	{
+		const float p = 48.66f;
+		await Load("res://level/city.tscn");
+		await Seconds(1.6);
+		DialogueManager.Instance.Finish();
+		foreach (Node n in GetNodesInGroup("enemies"))
+			n.QueueFree();
+		CurrentScene.GetNodeOrNull("Blocks/Taller/BarricadaTutorial")?.QueueFree();
+		foreach (string ch in new[] { "tutorial", "relay_mercado", "relay_industrial", "relays_all" })
+			Events.Trigger(ch);
+		await Seconds(1.5);
+		DialogueManager.Instance.Finish();
+		_player = (Player)GetFirstNodeInGroup("player");
+		var legs = new (string, Vector3)[]
+		{
+			("Mercado", CurrentScene.GetNode<Node3D>("Gameplay/RepetidorMercado").GlobalPosition + new Vector3(4, 0, 4)),
+			("Industrial", CurrentScene.GetNode<Node3D>("Gameplay/RepetidorIndustrial").GlobalPosition + new Vector3(4, 0, 4)),
+			("Puerto", CurrentScene.GetNode<Node3D>("Gameplay/RepetidorPuerto").GlobalPosition + new Vector3(4, 0, 4)),
+			("Plaza", new Vector3(1.5f * p, 0, 1.5f * p)),
+		};
+		int stuck = 0;
+		foreach ((string name, Vector3 goal) in legs)
+		{
+			Rid map = _player.GetWorld3D().NavigationMap;
+			Vector3[] path = NavigationServer3D.MapGetPath(map, _player.GlobalPosition, goal, true);
+			double t = 0;
+			float walked = 0;
+			foreach (Vector3 point in path)
+			{
+				Vector3 last = _player.GlobalPosition;
+				double sinceProgress = 0;
+				while (Enemy.Flat(point - _player.GlobalPosition).Length() > 1.6f && sinceProgress < 2.5)
+				{
+					if (DialogueManager.Instance.Active)
+						DialogueManager.Instance.Finish();
+					SetMove(Enemy.Flat(point - _player.GlobalPosition).Normalized());
+					await Seconds(0.05);
+					t += 0.05;
+					float moved = Enemy.Flat(_player.GlobalPosition - last).Length();
+					walked += moved;
+					sinceProgress = moved > 0.05f ? 0 : sinceProgress + 0.05;
+					last = _player.GlobalPosition;
+				}
+				if (sinceProgress >= 2.5)
+				{
+					stuck++;
+					Log($"ATASCO camino de {name} en {_player.GlobalPosition} (siguiente punto {point})");
+					Shot($"ruta_atasco_{stuck}");
+					Teleport(point);
+				}
+			}
+			SetMove(Vector3.Zero);
+			float left = Enemy.Flat(goal - _player.GlobalPosition).Length();
+			Log($"{name}: {path.Length} puntos, {walked:0} m andados en {t:0.0} s, a {left:0.0} m del destino");
+			Shot($"ruta_{name.ToLower()}");
+		}
+		Log($"recorrido terminado: {stuck} atascos");
+	}
+
 	// --- Partida completa ---
 
 	private static readonly string[] ChoicePriority =
@@ -116,6 +181,7 @@ public partial class Playtest : SceneTree
 
 	private Player _player;
 	private int _deaths;
+	private double _minFps = 999;
 
 	/// <summary>La partida entera con entradas reales: título, diálogos, tutorial, tres repetidores,
 	/// tienda, jefe y final. Se teletransporta cerca de cada objetivo para no tardar media hora.</summary>
@@ -123,6 +189,7 @@ public partial class Playtest : SceneTree
 	{
 		const float p = 48.66f;
 		HookEvents();
+		SaveGame.Delete(); // Sin guardado previo, el primer botón del título es "Nueva partida".
 		await Load("res://ui/title_screen.tscn");
 		await Seconds(1.0);
 		Shot("story_00_titulo");
@@ -177,7 +244,7 @@ public partial class Playtest : SceneTree
 		await TalkThrough("boss_end");
 		await Seconds(2.0);
 		Shot("story_09_victoria");
-		Log($"FIN: flujo {GameFlow.Instance.CurrentState}, final {GameState.Instance.EndingId}, tiempo {GameState.FormatTime(GameState.Instance.PlayTime)}, bajas {GameState.Instance.Kills}, muertes {_deaths}");
+		Log($"FIN: flujo {GameFlow.Instance.CurrentState}, final {GameState.Instance.EndingId}, tiempo {GameState.FormatTime(GameState.Instance.PlayTime)}, bajas {GameState.Instance.Kills}, muertes {_deaths}, FPS mínimos en combate {_minFps:0}");
 	}
 
 	private void HookEvents()
@@ -303,6 +370,7 @@ public partial class Playtest : SceneTree
 	private async Task FightTick(Vector3 anchor, float radius)
 	{
 		await Seconds(0.1);
+		_minFps = Mathf.Min(_minFps, Engine.GetFramesPerSecond());
 		if (!_player.IsAlive)
 		{
 			Release("fire");

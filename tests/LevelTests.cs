@@ -120,6 +120,65 @@ public class LevelTests
 		}
 	}
 
+	/// <summary>Nadie aparece dentro de un edificio, muro o contenedor (pasó con el jugador y Chispa).</summary>
+	[GodotTest]
+	public static async Task SpawnPointsAreClear(TestContext t)
+	{
+		GameState.Instance.NewGame();
+		var scene = GD.Load<PackedScene>(City).Instantiate<Node>();
+		t.Scratch.AddChild(scene);
+		await t.PhysicsFrames(3);
+		DialogueManager.Instance.Finish();
+		var space = ((Node3D)scene.GetNode("Player")).GetWorld3D().DirectSpaceState;
+		var checks = new List<Node3D> { scene.GetNode<Node3D>("Player") };
+		checks.AddRange(scene.FindChildren("*", "", true, false).OfType<Npc>());
+		checks.AddRange(scene.FindChildren("*", "", true, false).OfType<ChargeStation>());
+		checks.AddRange(scene.FindChildren("*", "", true, false).OfType<Enemy>());
+		foreach (Node3D n in checks)
+		{
+			var exclude = new Godot.Collections.Array<Rid>();
+			foreach (Node child in n.FindChildren("*", "CollisionObject3D", true, false))
+				exclude.Add(((CollisionObject3D)child).GetRid());
+			var query = new PhysicsShapeQueryParameters3D
+			{
+				Shape = new CylinderShape3D { Radius = 1.0f, Height = 3.0f },
+				Transform = new Transform3D(Basis.Identity, n.GlobalPosition + Vector3.Up * 2.0f),
+				CollisionMask = Layers.World,
+				Exclude = exclude,
+			};
+			var hits = space.IntersectShape(query, 4);
+			string what = hits.Count > 0 ? ((Node)hits[0]["collider"].AsGodotObject()).GetPath().ToString() : "";
+			t.Check(hits.Count == 0, $"{n.Name} en {n.GlobalPosition} aparece dentro de {what}");
+		}
+	}
+
+	/// <summary>El tutorial se puede completar: el barril revienta la barricada y se dispara "tutorial".</summary>
+	[GodotTest]
+	public static async Task TutorialBarrelBreaksBarricade(TestContext t)
+	{
+		GameState.Instance.NewGame();
+		var scene = GD.Load<PackedScene>(City).Instantiate<Node>();
+		t.Scratch.AddChild(scene);
+		await t.PhysicsFrames(3);
+		DialogueManager.Instance.Finish();
+		bool fired = false;
+		void OnTrigger(string c) => fired |= c == "tutorial";
+		Events.Bus.TriggerFired += OnTrigger;
+		var barrel = scene.GetNode<ExplosiveBarrel>("Blocks/Taller/BarrilTutorial");
+		var barricade = scene.GetNode<Barricade>("Blocks/Taller/BarricadaTutorial");
+		// Un disparo a la altura del cañón tiene que dar en el barril (no pasar por encima).
+		var space = barrel.GetWorld3D().DirectSpaceState;
+		Vector3 from = barrel.GlobalPosition + new Vector3(0, 2.5f, 8);
+		var hit = space.IntersectRay(PhysicsRayQueryParameters3D.Create(from, from + new Vector3(0, 0, -12), Layers.World | Layers.Destructibles));
+		t.Check(hit.Count > 0 && hit["collider"].AsGodotObject() == barrel, "un disparo a 2,5 m de altura alcanza el barril");
+		barrel.TakeHit(new HitInfo { Damage = 50, Direction = Vector3.Forward, Point = barrel.GlobalPosition, FromPlayer = true });
+		await t.Seconds(0.5);
+		Events.Bus.TriggerFired -= OnTrigger;
+		t.Check(!GodotObject.IsInstanceValid(barricade) || barricade.IsQueuedForDeletion(), "la barricada se rompe");
+		t.Check(fired, "se dispara el canal del tutorial");
+		DialogueManager.Instance.Finish();
+	}
+
 	[GodotTest]
 	public static async Task CityRunsWithoutErrors(TestContext t)
 	{

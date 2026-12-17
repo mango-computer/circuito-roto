@@ -41,6 +41,10 @@ public partial class GameFlow : Node
 		Events.Bus.DialogueStarted += id => Machine.Send("dialogue_started", id);
 		Events.Bus.DialogueFinished += id => Machine.Send("dialogue_finished", id);
 		Events.Bus.GameWon += id => Machine.Send("game_won", id);
+		// Autoguardado en puntos seguros. Al ganar se borra: la siguiente partida empieza de cero.
+		Events.Bus.CheckpointReached += _ => Autosave();
+		Events.Bus.RelaysChanged += (_, _) => Autosave();
+		Events.Bus.GameWon += _ => SaveGame.Delete();
 		// La escena principal aún no está en el árbol: se decide el estado inicial al final del fotograma.
 		Callable.From(ChooseFirstState).CallDeferred();
 	}
@@ -71,6 +75,29 @@ public partial class GameFlow : Node
 		GetTree().ChangeSceneToFile(LevelScene);
 		Machine.Request<PlayingState>();
 		Machine.Update(0.0);
+	}
+
+	/// <summary>Carga el autoguardado y vuelve a la ciudad en la última estación de carga.</summary>
+	public bool ContinueGame()
+	{
+		SaveData data = SaveGame.Load();
+		if (data == null)
+			return false;
+		GameState.Instance.Restore(data);
+		GetTree().Paused = false;
+		GetTree().ChangeSceneToFile(LevelScene);
+		Machine.Request<PlayingState>();
+		Machine.Update(0.0);
+		return true;
+	}
+
+	private void Autosave()
+	{
+		if (!Machine.Is<PlayingState>() && !Machine.Is<DialogueState>())
+			return;
+		Error err = SaveGame.Save(GameState.Instance);
+		if (err != Error.Ok)
+			Events.Message($"No se pudo guardar la partida ({err})", 3.0f);
 	}
 
 	public void GoToTitle()

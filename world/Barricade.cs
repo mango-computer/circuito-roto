@@ -19,6 +19,11 @@ public partial class Barricade : StaticBody3D, IDamageable
 
 	public override void _Ready()
 	{
+		if (Destructible && Channel != "" && GameState.Instance.StoryFlag("broken_" + Channel))
+		{
+			QueueFree(); // Ya se rompió en esta partida (al continuar un guardado).
+			return;
+		}
 		_health = MaxHealth;
 		CollisionLayer = Destructible ? Layers.World | Layers.Destructibles : Layers.World;
 		CollisionMask = 0;
@@ -58,7 +63,10 @@ public partial class Barricade : StaticBody3D, IDamageable
 		Events.Shake(0.6f);
 		Events.Sound("crumble", GlobalPosition);
 		if (Channel != "")
+		{
+			GameState.Instance.Story["broken_" + Channel] = true;
 			Events.Trigger(Channel);
+		}
 		QueueFree();
 	}
 }

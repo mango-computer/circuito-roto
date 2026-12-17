@@ -166,6 +166,33 @@ public partial class GameState : Node
 		Events.Bus.EmitSignal(Events.SignalName.GameWon, endingId);
 	}
 
+	/// <summary>Al continuar: el jugador aparece en el punto de control guardado.</summary>
+	public bool ResumeAtCheckpoint { get; set; }
+
+	/// <summary>Rellena la partida desde un guardado (tras NewGame).</summary>
+	public void Restore(SaveData data)
+	{
+		NewGame();
+		Scrap = data.Scrap;
+		Kills = data.Kills;
+		PlayTime = data.PlayTime;
+		foreach ((string id, int level) in data.Upgrades)
+			if (System.Array.IndexOf(UpgradeIds, id) >= 0)
+				_upgrades[id] = Mathf.Clamp(level, 0, MaxUpgradeLevel);
+		foreach (string id in data.Relays)
+			if (System.Array.IndexOf(RelayIds, id) >= 0)
+				_relaysOnline.Add(id);
+		foreach ((string key, JsonElement value) in data.Story)
+			Story[key] = JsonData.ToPlain(value);
+		Health = MaxHealth;
+		if (data.Checkpoint is { Length: 3 })
+		{
+			CheckpointPosition = new Vector3(data.Checkpoint[0], data.Checkpoint[1], data.Checkpoint[2]);
+			HasCheckpoint = true;
+			ResumeAtCheckpoint = true;
+		}
+	}
+
 	public static string FormatTime(double seconds)
 	{
 		int total = (int)seconds;
