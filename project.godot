@@ -1,0 +1,52 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Circuito Roto"
+config/description="Demo 3D de acción con vista ortogonal: un robot de mantenimiento recupera una ciudad tomada por máquinas rebeldes."
+run/main_scene="res://ui/title_screen.tscn"
+config/features=PackedStringArray("4.8", "C#", "Forward Plus")
+
+[autoload]
+
+Events="*res://core/Events.cs"
+GameState="*res://core/GameState.cs"
+GameFlow="*res://core/GameFlow.cs"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[dotnet]
+
+project/assembly_name="Circuito Roto"
+
+[layer_names]
+
+3d_physics/layer_1="mundo"
+3d_physics/layer_2="jugador"
+3d_physics/layer_3="enemigos"
+3d_physics/layer_4="golpes_jugador"
+3d_physics/layer_5="golpes_enemigos"
+3d_physics/layer_6="destructibles"
+3d_physics/layer_7="interaccion"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_interpolation=true
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=2

@@ -1,0 +1,9 @@
+{
+  // Variables de la historia con su valor inicial. Los diálogos las leen y las cambian.
+  "chispa_trust": 0,
+  "cargo_met": false,
+  "golem_met": false,
+  "knows_core": false,
+  "relays_online": 0,
+  "ending_choice": ""
+}

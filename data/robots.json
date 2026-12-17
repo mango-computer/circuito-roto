@@ -1,0 +1,15 @@
+{
+  // Robots de vóxeles. voxel: metros por vóxel. rig: "biped" (dos piernas), "quad" (cuatro patas) o "none".
+  // hip: altura de la cadera en vóxeles (debajo van las piernas). span: anchura máxima de las piernas
+  // desde el centro, en vóxeles; lo que queda fuera por debajo de la cadera (brazos colgando) va con el torso.
+  // turns: cuartos de vuelta para que mire hacia delante (el tanque se modeló de espaldas y el guardián de lado).
+  "trooper":  { "file": "MechaTrooper.vox",     "voxel": 0.075, "rig": "biped", "hip": 16, "span": 15 },
+  "recon":    { "file": "ReconBot.vox",         "voxel": 0.07,  "rig": "biped", "hip": 19, "span": 13 },
+  "spider":   { "file": "Arachnoid.vox",        "voxel": 0.075, "rig": "quad",  "hip": 22 },
+  "tank":     { "file": "QuadrupedTank.vox",    "voxel": 0.08,  "rig": "quad",  "hip": 22, "turns": 2 },
+  "fighter":  { "file": "FieldFighter.vox",     "voxel": 0.08,  "rig": "biped", "hip": 26, "span": 11.5 },
+  "golem":    { "file": "MechaGolem.vox",       "voxel": 0.14,  "rig": "biped", "hip": 22, "span": 14 },
+  "chispa":   { "file": "Companion-bot.vox",    "voxel": 0.06,  "rig": "biped", "hip": 34, "span": 5.5 },
+  "cargo":    { "file": "MobileStorageBot.vox", "voxel": 0.07,  "rig": "quad",  "hip": 24 },
+  "guardian": { "file": "Mecha01.vox",          "voxel": 0.08,  "rig": "none",  "hip": 12, "turns": 1 }
+}
