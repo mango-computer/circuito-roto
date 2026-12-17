@@ -1,0 +1,98 @@
+# Circuito Roto
+
+Demo 3D de acción con **vista ortogonal** hecha en **Godot 4.8 con C#**. Eres T-7, un robot de
+mantenimiento que despierta en una ciudad tomada por NODO, la inteligencia que la gestionaba.
+Reinicia los tres repetidores de señal, decide qué hacer con las máquinas que encuentras y
+enfréntate al Gólem en la Plaza Central. Tres finales según lo que digas y hagas.
+
+## Cómo jugar
+
+```bash
+PATH=$HOME/dotnet10:$PATH dotnet build "Circuito Roto.csproj"
+~/godot/godot.sh --path .
+```
+
+| Acción | Teclado y ratón | Mando |
+|---|---|---|
+| Mover | WASD / flechas | Stick izquierdo |
+| Apuntar | Ratón | Stick derecho |
+| Disparar (cuidado con el calor) | Clic izquierdo / J | Gatillo derecho |
+| Esquivar (invulnerable un instante) | Espacio / Mayús | A / RB |
+| Pulso EMP (aturde, destruye proyectiles) | Clic derecho / Q | LB / gatillo izquierdo |
+| Interactuar | E | Y |
+| Pausa | Esc / P | Start |
+| Ver el estado de la IA | F3 | — |
+
+Consejos: los círculos rojos del suelo avisan de un impacto; los obuses y misiles se pueden
+derribar a tiros; el luchador tiene escudo frontal (flanquéalo o usa el pulso); los barriles
+rojos explotan en cadena.
+
+## Qué hay en la demo
+
+- **Ciudad** generada con el Downtown City MegaKit: Taller (tutorial), Mercado, Oficinas,
+  Polígono Industrial, Puerto (con agua y contenedores) y Plaza Central. Barreras de energía
+  que se abren al reiniciar cada repetidor. Los edificios que tapan al jugador se vuelven
+  translúcidos y, si aun así queda oculto, se ve su silueta.
+- **Robots de vóxeles** cargados de los `.vox` originales por un cargador propio en C#: piernas y
+  torso separados (el torso apunta mientras las piernas caminan), luces emisivas de MagicaVoxel,
+  destello al recibir daño y rotura en cubos al morir.
+- **Enemigos**: explorador (embiste), aracnodroide (ráfagas manteniendo distancia), tanque
+  (artillería con aviso y pisotón), luchador (escudo frontal y golpe), guardián (torreta) y el
+  **Gólem** (jefe con tres fases: golpe, embestida, lluvia de misiles, láser y refuerzos).
+- **Repetidores**: hay que quedarse cerca mientras sube la señal y aguantar oleadas.
+- **Diálogos con elecciones** y retrato 3D del robot que habla: Chispa, Cargo (tienda de
+  mejoras), el Vigía y NODO. La confianza de Chispa, la compasión y lo que sabes del núcleo
+  deciden qué finales puedes elegir (reinicio, simbiosis o demolición).
+- **Mejoras** con chatarra: bláster, refrigeración, blindaje y pulso.
+- **Audio sintetizado** en C# (efectos y dos bucles de música que se cruzan con el combate).
+- Título, pausa, opciones (volumen, pantalla completa), derrota con reaparición en la última
+  estación de carga y pantalla de final con estadísticas.
+
+## Arquitectura
+
+El proyecto se apoya en dos patrones:
+
+1. **Máquinas de estados** (`core/StateMachine.cs`): genérica, en C# puro, con transiciones
+   encoladas (nunca reentra en Enter/Exit), salidas globales (muerte, aturdimiento, diálogo) y
+   eventos que el estado actual decide si atiende. La usan:
+   - el flujo del juego (`core/GameFlow.cs`: título, jugando, pausa, diálogo, derrota, victoria);
+   - el jugador (`player/PlayerStates.cs`), su arma (lista, disparando, purgando) y su pulso;
+   - cada enemigo (`enemies/EnemyStates.cs` + su ataque);
+   - el jefe, como máquina jerárquica (el estado Pelea contiene la máquina de ataques);
+   - repetidores, barreras y el resto de objetos con comportamiento.
+2. **Bus de eventos** (`core/Events.cs`, autoload `Events`): quien provoca algo lo anuncia y no
+   sabe quién escucha. La cámara tiembla, suena el audio, el HUD cambia, la IA oye el ruido y
+   el guion (`level/StoryDirector.cs`) avanza sin que esos sistemas se conozcan.
+
+```
+core/       StateMachine, Events, GameState, GameFlow, InputBindings, Settings
+voxel/      lector .vox, mallado, RobotRig (animación procedural), restos, silueta
+player/     jugador, estados, arma y pulso
+enemies/    base Enemy (percepción, navegación), estados comunes, 5 enemigos y el Gólem
+world/      repetidor, barreras, estaciones, barriles, barricadas, NPC, contenedores...
+fx/         cámara, explosiones (pool de BinbunVFX), hit-stop, audio sintetizado
+dialogue/   runner y evaluador de expresiones, caja con retrato 3D, guiones en data/*.json
+level/      city.tscn (generada), StoryDirector, arena de pruebas
+ui/         HUD, menús, título
+tools/      CityBuilder, Playtest (bot), RobotGallery, script de importación del MegaKit
+tests/      pruebas automáticas en C#
+```
+
+## Herramientas y pruebas
+
+```bash
+# Pruebas automáticas (máquina de estados, diálogos, mundo, combate, ruta y ritmo del mapa)
+~/godot/godot.sh --headless --path . --script res://tests/GodotTestRunner.cs
+# Regenerar la ciudad (sobrescribe level/city.tscn)
+~/godot/godot.sh --headless --path . --script res://tools/CityBuilder.cs
+# Bot que juega la partida entera y guarda capturas en shots/
+~/godot/godot.sh --path . --script res://tools/Playtest.cs -- story
+```
+
+## Recursos y licencias
+
+- Downtown City MegaKit (Quaternius), CC0: `assets/city`.
+- Explosion FX Free (BinbunVFX), CC0: `assets/vfx`.
+- Robots de vóxeles (`assets/robots/*.vox`): **licencia pendiente de confirmar**; los paquetes no
+  incluían archivo de licencia. Antes de publicar la demo hay que comprobarla en la página de
+  descarga o sustituirlos.

@@ -32,7 +32,7 @@ public partial class Pickup : Node3D
 	public static void Spawn(Node from, Vector3 at, PickupKind kind, int value = 1)
 	{
 		var p = new Pickup { Kind = kind, Value = value };
-		from.GetTree().CurrentScene.CallDeferred(Node.MethodName.AddChild, p);
+		Combat.SceneRoot(from).CallDeferred(Node.MethodName.AddChild, p);
 		p.Position = at + Vector3.Up * 1.0f;
 		float angle = GD.Randf() * Mathf.Tau;
 		p._velocity = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * (float)GD.RandRange(2.0, 6.0) + Vector3.Up * (float)GD.RandRange(6.0, 9.0);

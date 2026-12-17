@@ -1,0 +1,13 @@
+{
+  "start": "a",
+  "nodes": {
+    "a": { "speaker": "chispa", "line": "¡Primer repetidor en línea! Noto la señal desde aquí... Oye, T-7. Esos robots que han reventado con el pulso... antes eran barrenderos, repartidores, vecinos.", "choices": [
+      { "text": "Son máquinas controladas por NODO. No podemos dudar.", "to": "duro" },
+      { "text": "Lo sé. Intentaré no destruir más de los necesarios.", "to": "blando", "set": { "mercy": "mercy + 1", "chispa_trust": "chispa_trust + 1" } }
+    ] },
+    "duro": { "speaker": "chispa", "line": "...Ya. Supongo que tienes razón. Sigamos.", "next": "sigue" },
+    "blando": { "speaker": "chispa", "line": "Gracias. Si reiniciamos a NODO a tiempo, quizá muchos vuelvan a ser ellos mismos.", "next": "sigue" },
+    "sigue": { "speaker": "chispa", "line": "La barrera de la avenida norte se ha caído. El siguiente repetidor está en el Polígono Industrial. Cuidado: allí NODO tiene tanques de artillería. Si ves un círculo rojo en el suelo, ¡apártate!", "next": "fin" },
+    "fin": { "do": ["objective:Reinicia el repetidor del Polígono Industrial"], "end": true }
+  }
+}

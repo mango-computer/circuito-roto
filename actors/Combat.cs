@@ -119,6 +119,9 @@ public static class Combat
 		return hits;
 	}
 
+	/// <summary>Dónde colgar efectos y objetos sueltos: la escena actual o, si no la hay (pruebas), el padre.</summary>
+	public static Node SceneRoot(Node from) => from.GetTree().CurrentScene ?? from.GetParent();
+
 	/// <summary>Ángulo de giro (Rotation.Y) para mirar en una dirección del plano.</summary>
 	public static float YawOf(Vector3 dir) => Mathf.Atan2(-dir.X, -dir.Z);
 

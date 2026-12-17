@@ -1,0 +1,12 @@
+{
+  "start": "a",
+  "nodes": {
+    "a": { "speaker": "radio", "line": "Un Vigía yace atrapado entre los contenedores. Su núcleo parpadea: la señal de NODO ya no le llega bien.", "next": "b" },
+    "b": { "speaker": "chispa", "line": "Está desconectado a medias. Podrías desguazarlo: su chatarra vale mucho. O liberarlo y dejar que se apague tranquilo.", "choices": [
+      { "text": "Desguazarlo. Necesito la chatarra. (+30 chatarra)", "to": "desguace", "do": ["give_scrap:30"], "set": { "vigia_choice": "'desguazado'" } },
+      { "text": "Liberarlo.", "to": "libre", "set": { "vigia_choice": "'liberado'", "mercy": "mercy + 1", "chispa_trust": "chispa_trust + 1" } }
+    ] },
+    "desguace": { "speaker": "chispa", "line": "...Vale. Es tu decisión.", "end": true },
+    "libre": { "speaker": "chispa", "line": "Mira, ha levantado el brazo. Creo que es un 'gracias'. Te ha dejado su célula de refrigerante.", "do": ["refill_pulse", "message:El Vigía te recarga el pulso"], "end": true }
+  }
+}

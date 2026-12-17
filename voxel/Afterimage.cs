@@ -8,7 +8,7 @@ public partial class Afterimage : Node3D
 	public static void Spawn(RobotRig rig, Color color, double fade = 0.28)
 	{
 		var ghost = new Afterimage();
-		rig.GetTree().CurrentScene.AddChild(ghost);
+		Combat.SceneRoot(rig.GetParent()).AddChild(ghost);
 		ghost._mat = new StandardMaterial3D
 		{
 			ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,

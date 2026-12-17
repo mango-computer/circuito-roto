@@ -21,6 +21,7 @@ Events="*res://core/Events.cs"
 GameState="*res://core/GameState.cs"
 GameFlow="*res://core/GameFlow.cs"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
+Dialogue="*res://dialogue/DialogueManager.cs"
 
 [display]
 

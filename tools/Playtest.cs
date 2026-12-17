@@ -18,6 +18,8 @@ public partial class Playtest : SceneTree
 		_scenarios["arena"] = Arena;
 		_scenarios["fx"] = Fx;
 		_scenarios["combat"] = CombatBot;
+		_scenarios["tour"] = Tour;
+		_scenarios["story"] = Story;
 		string[] args = OS.GetCmdlineUserArgs();
 		string name = args.Length > 0 ? args[0] : "arena";
 		_ = Run(name);
@@ -101,6 +103,311 @@ public partial class Playtest : SceneTree
 		foreach (Node n in fx.GetChildren())
 			if (n is Node3D d && d.Visible && n is not GpuParticles3D)
 				Log($"{n.Name} visible en {d.GlobalPosition} escala {d.Scale.X:0.0}");
+	}
+
+	// --- Partida completa ---
+
+	private static readonly string[] ChoicePriority =
+	{
+		"quién eres", "Vienes conmigo", "Chispa responde", "Qué sabes de NODO", "Mejorar bláster", "Mejorar refrigeración",
+		"Mejorar blindaje", "Mejorar pulso", "Nada por ahora", "Intentaré", "Liberarlo", "Volveré", "Sé dónde está tu núcleo",
+		"Fusionar", "Reiniciar a NODO", "Destruir",
+	};
+
+	private Player _player;
+	private int _deaths;
+
+	/// <summary>La partida entera con entradas reales: título, diálogos, tutorial, tres repetidores,
+	/// tienda, jefe y final. Se teletransporta cerca de cada objetivo para no tardar media hora.</summary>
+	private async Task Story()
+	{
+		const float p = 48.66f;
+		HookEvents();
+		await Load("res://ui/title_screen.tscn");
+		await Seconds(1.0);
+		Shot("story_00_titulo");
+		Accept();
+		await Seconds(2.0);
+		_player = (Player)GetFirstNodeInGroup("player");
+		Log($"en el nivel: flujo {GameFlow.Instance.CurrentState}");
+		await Seconds(1.0);
+		await TalkThrough("intro");
+		// Tutorial: disparar al barril junto a la barricada.
+		Node3D barrel = CurrentScene.GetNode<Node3D>("Blocks/Taller/BarrilTutorial");
+		await WalkTo(barrel.GlobalPosition + new Vector3(0, 0, 9), 6.0);
+		AimAt(barrel.GlobalPosition);
+		Press("fire");
+		await Seconds(1.2);
+		Release("fire");
+		await Seconds(0.5);
+		await TalkThrough("tutorial_done");
+		Shot("story_01_barricada");
+		Log($"barricada: {(IsInstanceValid(CurrentScene.GetNodeOrNull("Blocks/Taller/BarricadaTutorial")) ? "sigue" : "rota")}");
+		// Repetidor 1.
+		await DefendRelay("RepetidorMercado", new Vector3(0.5f * p + 4, 0, 0.5f * p - 6));
+		await TalkThrough("relay1_done");
+		// Cargo: información y mejoras.
+		Node3D cargo = CurrentScene.GetNode<Node3D>("Gameplay/Cargo");
+		Teleport(cargo.GlobalPosition + new Vector3(4, 0, 2));
+		await Seconds(0.5);
+		Tap("interact");
+		await TalkThrough("cargo");
+		Log($"tras Cargo: chatarra {GameState.Instance.Scrap}, bláster {GameState.Instance.UpgradeLevel("blaster")}, núcleo {GameState.Instance.StoryFlag("knows_core")}");
+		Barrier gate = CurrentScene.GetNode<Barrier>("Gates/BarreraAvenida");
+		Log($"barrera avenida abierta: {gate.IsOpen}");
+		// Repetidor 2.
+		await DefendRelay("RepetidorIndustrial", new Vector3(2.5f * p + 2, 0, 0.5f * p - 4));
+		await TalkThrough("relay2_done");
+		// Vigía.
+		Node3D vigia = CurrentScene.GetNode<Node3D>("Gameplay/Vigia");
+		Teleport(vigia.GlobalPosition + new Vector3(-4, 0, 2));
+		await Seconds(0.5);
+		Tap("interact");
+		await TalkThrough("vigia");
+		// Repetidor 3.
+		await DefendRelay("RepetidorPuerto", new Vector3(2.5f * p, 0, 1.5f * p + 4));
+		await TalkThrough("relays_all");
+		Shot("story_05_tres_repetidores");
+		// Jefe.
+		Teleport(new Vector3(1.0f * p - 4, 0, 1.0f * p + 4));
+		await Seconds(0.6);
+		await WalkTo(new Vector3(1.5f * p, 0, 1.5f * p + 6), 6.0);
+		await TalkThrough("boss_intro");
+		await FightBoss();
+		await TalkThrough("boss_end");
+		await Seconds(2.0);
+		Shot("story_09_victoria");
+		Log($"FIN: flujo {GameFlow.Instance.CurrentState}, final {GameState.Instance.EndingId}, tiempo {GameState.FormatTime(GameState.Instance.PlayTime)}, bajas {GameState.Instance.Kills}, muertes {_deaths}");
+	}
+
+	private void HookEvents()
+	{
+		Events bus = Events.Bus;
+		bus.ObjectiveChanged += t => Log($"objetivo: {t}");
+		bus.TriggerFired += c => Log($"canal: {c}");
+		bus.DialogueStarted += id => Log($"diálogo: {id}");
+		bus.RelaysChanged += (o, t) => Log($"repetidores {o}/{t}");
+		bus.PlayerDied += () => { _deaths++; Log("JUGADOR DESTRUIDO"); };
+		bus.BossStarted += (n, m) => Log($"jefe: {n} ({m})");
+		bus.BossPhaseChanged += ph => Log($"jefe fase {ph}");
+		bus.GameWon += e => Log($"victoria: {e}");
+		GameFlow.Instance.FlowChanged += st => Log($"flujo -> {st}");
+	}
+
+	private static void Accept()
+	{
+		Input.ParseInputEvent(new InputEventAction { Action = "ui_accept", Pressed = true });
+		Input.ParseInputEvent(new InputEventAction { Action = "ui_accept", Pressed = false });
+	}
+
+	/// <summary>Espera a que se abra el diálogo y lo recorre eligiendo según ChoicePriority.</summary>
+	private async Task TalkThrough(string id)
+	{
+		DialogueManager dm = DialogueManager.Instance;
+		for (int i = 0; i < 40 && !(dm.Active && dm.CurrentId == id); i++)
+			await Seconds(0.1);
+		if (!dm.Active)
+		{
+			Log($"AVISO: el diálogo {id} no se abrió");
+			return;
+		}
+		bool shot = false;
+		for (int guard = 0; guard < 200 && dm.Active; guard++)
+		{
+			await Seconds(0.15);
+			DialogueBox box = dm.Box;
+			if (box.ChoicesVisible)
+			{
+				if (!shot)
+				{
+					Shot($"story_dialogo_{id}");
+					shot = true;
+				}
+				var texts = new List<string>();
+				foreach (Node n in box.ChoicesBox.GetChildren())
+					texts.Add(((Button)n).Text);
+				int pick = 0;
+				foreach (string key in ChoicePriority)
+				{
+					int idx = texts.FindIndex(t => t.Contains(key));
+					if (idx >= 0)
+					{
+						pick = idx;
+						break;
+					}
+				}
+				Log($"  elige: {texts[pick]}");
+				Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Key1 + pick, Pressed = true });
+				Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Key1 + pick, Pressed = false });
+			}
+			else
+			{
+				Accept();
+			}
+		}
+		await Seconds(0.4);
+	}
+
+	private void Teleport(Vector3 at)
+	{
+		_player.GlobalPosition = at;
+		_player.ResetPhysicsInterpolation();
+		CurrentScene.GetNode<CameraRig>("CameraRig").Snap();
+	}
+
+	private async Task WalkTo(Vector3 target, double timeout)
+	{
+		double t = 0;
+		while (t < timeout && Enemy.Flat(target - _player.GlobalPosition).Length() > 1.5f)
+		{
+			SetMove(Enemy.Flat(target - _player.GlobalPosition).Normalized());
+			await Seconds(0.05);
+			t += 0.05;
+		}
+		SetMove(Vector3.Zero);
+	}
+
+	private async Task DefendRelay(string name, Vector3 approach)
+	{
+		var relay = CurrentScene.GetNode<Relay>("Gameplay/" + name);
+		Teleport(approach);
+		await Seconds(0.5);
+		await WalkTo(relay.GlobalPosition + new Vector3(3.5f, 0, 3.5f), 4.0);
+		Tap("interact");
+		await Seconds(0.3);
+		Log($"{name}: {relay.Machine.CurrentName}");
+		double t = 0;
+		bool shot = false;
+		while (t < 120 && !relay.Machine.CurrentName.Contains("Online"))
+		{
+			await FightTick(relay.GlobalPosition, 6.0f);
+			t += 0.1;
+			if (!shot && relay.Progress > 0.5f)
+			{
+				Shot($"story_relay_{relay.RelayId}");
+				shot = true;
+			}
+		}
+		Release("fire");
+		SetMove(Vector3.Zero);
+		Log($"{name}: {relay.Machine.CurrentName} en {t:0} s, vida {GameState.Instance.Health}, chatarra {GameState.Instance.Scrap}");
+		// Recoger la chatarra que queda cerca.
+		foreach (Node n in GetNodesInGroup("pickups"))
+			if (n is Node3D pk && pk.GlobalPosition.DistanceTo(_player.GlobalPosition) < 25)
+				pk.GlobalPosition = _player.GlobalPosition + Vector3.Up;
+		await Seconds(1.0);
+	}
+
+	/// <summary>Un paso de combate: apunta al más cercano, se mueve en círculo alrededor del ancla,
+	/// esquiva embestidas y usa el pulso si le rodean. Si cae, reintenta.</summary>
+	private async Task FightTick(Vector3 anchor, float radius)
+	{
+		await Seconds(0.1);
+		if (!_player.IsAlive)
+		{
+			Release("fire");
+			await Seconds(2.2);
+			GameFlow.Instance.Retry();
+			await Seconds(0.5);
+			Teleport(anchor + new Vector3(radius * 0.5f, 0, 0));
+			return;
+		}
+		if (!GameFlow.Instance.CanPlayerAct)
+			return;
+		Enemy target = null;
+		float best = float.MaxValue;
+		int close = 0;
+		bool danger = false;
+		foreach (Node n in GetNodesInGroup("enemies"))
+		{
+			if (n is not Enemy e || !e.IsAlive)
+				continue;
+			float d = e.GlobalPosition.DistanceTo(_player.GlobalPosition);
+			if (e is Golem g && g.Machine.CurrentName == "Dormant")
+				continue;
+			if (d < best)
+			{
+				best = d;
+				target = e;
+			}
+			if (d < 10)
+				close++;
+			string st = e.Machine.CurrentName;
+			if ((st == "LungeState" && d < 12) || (e is Golem gg && (gg.Attacks.CurrentName is "Charge" or "LaserSweep" or "Slam") && d < 18))
+				danger = true;
+		}
+		if (target != null)
+		{
+			AimAt(target.GlobalPosition);
+			if (_player.Weapon.IsVenting || best > 32)
+				Release("fire");
+			else
+				Press("fire");
+		}
+		Vector3 fromAnchor = Enemy.Flat(_player.GlobalPosition - anchor);
+		Vector3 tangent = fromAnchor.LengthSquared() > 0.1f ? fromAnchor.Normalized().Cross(Vector3.Up) : Vector3.Right;
+		Vector3 radial = fromAnchor.Length() > radius ? -fromAnchor.Normalized() : fromAnchor.Length() < radius * 0.6f ? fromAnchor.Normalized() : Vector3.Zero;
+		SetMove(tangent + radial);
+		if (danger && _player.DashCooldownLeft <= 0.0)
+			Tap("dash");
+		if (close >= 2 && _player.Pulse.Charge >= 1.0f)
+			Tap("pulse");
+	}
+
+	private async Task FightBoss()
+	{
+		var golem = (Golem)GetFirstNodeInGroup("boss");
+		double t = 0;
+		bool shot = false;
+		while (t < 240 && golem.Machine.CurrentName != "Defeated")
+		{
+			await FightTick(golem.GlobalPosition, 15.0f);
+			t += 0.1;
+			if (!shot && golem.Phase >= 2)
+			{
+				Shot("story_jefe_fase2");
+				shot = true;
+			}
+		}
+		Release("fire");
+		SetMove(Vector3.Zero);
+		Log($"jefe: {golem.Machine.CurrentName} en {t:0} s (fase {golem.Phase}), vida jugador {GameState.Instance.Health}, muertes {_deaths}");
+		Shot("story_jefe_derrotado");
+	}
+
+	/// <summary>Recorrido por la ciudad: capturas de cada distrito y una vista general.</summary>
+	private async Task Tour()
+	{
+		await Load("res://level/city.tscn");
+		await Seconds(2.5);
+		Shot("ciudad_inicio");
+		await Seconds(2.0);
+		Shot("ciudad_dialogo");
+		DialogueManager.Instance.Finish();
+		await Seconds(0.3);
+		var player = (Player)GetFirstNodeInGroup("player");
+		var cam = CurrentScene.GetNode<CameraRig>("CameraRig");
+		const float p = 48.66f;
+		var stops = new (string, Vector3)[]
+		{
+			("mercado", new Vector3(0.5f * p + 5, 0, 0.5f * p - 4)),
+			("industrial", new Vector3(2.5f * p, 0, 0.5f * p - 12)),
+			("puerto", new Vector3(2.5f * p + 4, 0, 1.5f * p + 8)),
+			("plaza", new Vector3(1.0f * p, 0, 1.0f * p)),
+		};
+		foreach ((string name, Vector3 at) in stops)
+		{
+			player.GlobalPosition = at;
+			player.ResetPhysicsInterpolation();
+			cam.Snap();
+			await Seconds(0.6);
+			Shot("ciudad_" + name);
+		}
+		cam.SetZoom(150.0f);
+		player.GlobalPosition = new Vector3(1.5f * p, 0, 1.0f * p);
+		cam.Snap();
+		await Seconds(3.0);
+		Shot("ciudad_mapa");
 	}
 
 	/// <summary>Un bot que pelea solo: apunta al enemigo más cercano, mantiene la distancia,

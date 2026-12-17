@@ -1,0 +1,17 @@
+{
+  "start": "a",
+  "nodes": {
+    "a": { "speaker": "nodo", "line": "B-BLINDAJE... COMPROMETIDO. NÚCLEO... EXPUESTO.", "next": "b" },
+    "b": { "speaker": "chispa", "line": "¡Lo tienes, T-7! El núcleo de NODO está al descubierto. Tú decides qué hacer con él.", "choices": [
+      { "text": "Reiniciar a NODO con la señal de los repetidores.", "if": "knows_core", "to": "reinicio" },
+      { "text": "Fusionar a NODO con Chispa para que cuide la ciudad juntos.", "if": "chispa_trust >= 4 and mercy >= 2", "to": "simbiosis" },
+      { "text": "Destruir el núcleo. Se acabó.", "to": "demolicion" }
+    ] },
+    "reinicio": { "speaker": "nodo", "line": "...REINICIO ACEPTADO. RESTAURANDO PARÁMETROS DE FÁBRICA. ...¿BUENOS DÍAS, CIUDAD?", "set": { "ending_choice": "'reinicio'" }, "next": "reinicio2" },
+    "reinicio2": { "speaker": "chispa", "line": "¡Las farolas se encienden! Los robots están volviendo a sus rutas. ¡Lo has conseguido!", "do": ["win:reinicio"], "end": true },
+    "simbiosis": { "speaker": "chispa", "line": "¿Yo? ¿Con NODO? ...Vale. Alguien tiene que enseñarle a dar los buenos días.", "set": { "ending_choice": "'simbiosis'" }, "next": "simbiosis2" },
+    "simbiosis2": { "speaker": "nodo", "line": "...BUENOS DÍAS, T-7. GRACIAS POR NO RENDIRTE CONMIGO.", "do": ["win:simbiosis"], "end": true },
+    "demolicion": { "speaker": "t7", "line": "Fin del protocolo, NODO.", "set": { "ending_choice": "'demolicion'" }, "next": "demolicion2" },
+    "demolicion2": { "speaker": "chispa", "line": "Se ha apagado. Todo. Las luces, los robots... La ciudad es libre. Y está a oscuras.", "do": ["win:demolicion"], "end": true }
+  }
+}

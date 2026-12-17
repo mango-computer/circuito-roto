@@ -1,0 +1,7 @@
+{
+  "start": "a",
+  "nodes": {
+    "a": { "speaker": "chispa", "line": "¡Buen golpe! Camino despejado. El Mercado está al norte, sigue la flecha. Y si encuentras chatarra, recógela: Cargo, el robot de carga del Mercado, te la cambiará por mejoras.", "next": "fin" },
+    "fin": { "set": { "tutorial_done": true }, "do": ["objective:Llega al repetidor del Mercado"], "end": true }
+  }
+}

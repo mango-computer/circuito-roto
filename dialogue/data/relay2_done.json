@@ -1,0 +1,14 @@
+{
+  "start": "a",
+  "nodes": {
+    "a": { "speaker": "chispa", "line": "¡Dos de tres! NODO se ha dado cuenta: está desviando energía hacia el Puerto. Ha dejado allí a un Vigía, uno de los viejos guardianes del muelle.", "next": "b" },
+    "b": { "speaker": "chispa", "line": "Por cierto... ¿has hablado con Cargo? Ese trasto sabe más de lo que cuenta.", "branch": [
+      { "if": "knows_core", "to": "sabe" },
+      { "to": "no_sabe" }
+    ] },
+    "sabe": { "speaker": "t7", "line": "Me contó que NODO se esconde dentro del Gólem. Y que se puede reiniciar.", "next": "sabe2" },
+    "sabe2": { "speaker": "chispa", "line": "¿Reiniciarlo? ¡Entonces aún hay una forma de salvarlo... y de salvar a todos!", "set": { "chispa_trust": "chispa_trust + 1" }, "next": "fin" },
+    "no_sabe": { "speaker": "chispa", "line": "Si tienes chatarra de sobra, pásate por el Mercado antes del final. Merece la pena.", "next": "fin" },
+    "fin": { "do": ["objective:Reinicia el repetidor del Puerto"], "end": true }
+  }
+}

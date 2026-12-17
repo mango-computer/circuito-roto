@@ -1,0 +1,7 @@
+{
+	"t7":     { "name": "T-7",    "color": "#9be3ff", "robot": "trooper" },
+	"chispa": { "name": "Chispa", "color": "#b6f27b", "robot": "chispa" },
+	"cargo":  { "name": "Cargo",  "color": "#f2cf6b", "robot": "cargo" },
+	"nodo":   { "name": "NODO",   "color": "#ff7a6b", "robot": "golem" },
+	"radio":  { "name": "Radio",  "color": "#cfcfcf", "robot": "" }
+}

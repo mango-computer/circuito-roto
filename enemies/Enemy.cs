@@ -118,15 +118,21 @@ public abstract partial class Enemy : CharacterBody3D, IDamageable
 			.Add(new EnemyDead())
 			.Add(new EnemyFrozen());
 		AddStates(Machine);
-		Machine.AddGlobal<EnemyFrozen>(() => IsAlive && GameFlow.Instance != null && !GameFlow.Instance.CanPlayerAct
+		Machine.AddGlobal<EnemyFrozen>(() => FreezesDuringDialogue && IsAlive && GameFlow.Instance != null && !GameFlow.Instance.CanPlayerAct
 			&& GameFlow.Instance.CurrentState != "PausedState");
 		Machine.Changed += (_, next) => StateLabel.Text = next.Name.Replace("Enemy", "").Replace("State", "");
+		StartMachine();
+
+		Events.Bus.NoiseMade += OnNoise;
+	}
+
+	/// <summary>Estado inicial: patrulla si tiene ruta; si no, vigila. El jefe empieza dormido.</summary>
+	protected virtual void StartMachine()
+	{
 		if (PatrolPoints.Length > 0)
 			Machine.Start<EnemyPatrol>();
 		else
 			Machine.Start<EnemyIdle>();
-
-		Events.Bus.NoiseMade += OnNoise;
 	}
 
 	public override void _ExitTree() => Events.Bus.NoiseMade -= OnNoise;
@@ -275,7 +281,7 @@ public abstract partial class Enemy : CharacterBody3D, IDamageable
 			return;
 		LastHit = hit;
 		int damage = ModifyDamage(hit);
-		Rig.Flash(hit.Stun >= 1.0f ? new Color(0.4f, 0.9f, 1.0f) : Colors.White, 0.12);
+		Rig.Flash(hit.Stun >= 1.0f ? new Color(0.4f, 0.9f, 1.0f) : Colors.White, 0.1, HitFlashStrength);
 		_knockback = hit.Direction * hit.Knockback * (1.0f - KnockbackResistance);
 		Events.Bus.EmitSignal(Events.SignalName.DamageDealt, this, damage, hit.Point);
 		Events.Sound(damage > 0 ? "enemy_hit" : "deflect", hit.Point);
@@ -289,7 +295,7 @@ public abstract partial class Enemy : CharacterBody3D, IDamageable
 		}
 		if (Health.Damage(damage))
 		{
-			Machine.Force<EnemyDead>();
+			OnKilled();
 			return;
 		}
 		if (hit.Stun >= 1.0f)
@@ -300,6 +306,15 @@ public abstract partial class Enemy : CharacterBody3D, IDamageable
 		}
 		Machine.Send("hit", hit);
 	}
+
+	/// <summary>Vida a cero. Los enemigos normales pasan a Muerto; el jefe, a Derrotado.</summary>
+	protected virtual void OnKilled() => Machine.Force<EnemyDead>();
+
+	/// <summary>Si se queda quieto durante diálogos y finales (el jefe lo gestiona en sus propios estados).</summary>
+	protected virtual bool FreezesDuringDialogue => true;
+
+	/// <summary>Intensidad del destello al recibir un disparo (el jefe destella menos).</summary>
+	protected virtual float HitFlashStrength => 0.6f;
 
 	/// <summary>Al quedar aturdido (los que tienen ataques en curso los cancelan aquí).</summary>
 	public virtual void OnStunned() { }

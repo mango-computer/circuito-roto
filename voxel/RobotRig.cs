@@ -121,13 +121,21 @@ public partial class RobotRig : Node3D
 
 	public Vector3 AimDirection => new Vector3(0.0f, 0.0f, -1.0f).Rotated(Vector3.Up, _torsoYaw);
 
-	public void Flash(Color color, double seconds = 0.12)
+	private ulong _lastFlashMsec;
+
+	/// <summary>Destello de color. Con fuego rápido no se reinicia en cada impacto (si no, el robot
+	/// se quedaría blanco todo el rato): solo si ha pasado un momento desde el anterior.</summary>
+	public void Flash(Color color, double seconds = 0.12, float strength = 1.0f)
 	{
+		ulong now = Time.GetTicksMsec();
+		if (seconds < 0.3 && now - _lastFlashMsec < 90)
+			return;
+		_lastFlashMsec = now;
 		_flashTween?.Kill();
 		SetInstanceParam("flash_color", color);
-		SetInstanceParam("flash", 1.0f);
+		SetInstanceParam("flash", strength);
 		_flashTween = CreateTween();
-		_flashTween.TweenMethod(Callable.From<float>(v => SetInstanceParam("flash", v)), 1.0f, 0.0f, seconds);
+		_flashTween.TweenMethod(Callable.From<float>(v => SetInstanceParam("flash", v)), strength, 0.0f, seconds);
 	}
 
 	public void SetGlow(float glow) => SetInstanceParam("glow", glow);
@@ -153,7 +161,7 @@ public partial class RobotRig : Node3D
 	/// <summary>Revienta el robot en cubos de vóxel y lo oculta.</summary>
 	public void Shatter(Vector3 push, int pieces = 140)
 	{
-		Node parent = GetTree().CurrentScene ?? GetParent();
+		Node parent = Combat.SceneRoot(GetParent());
 		var debris = new VoxelDebris();
 		parent.AddChild(debris);
 		debris.GlobalTransform = GlobalTransform;

@@ -39,6 +39,10 @@ public partial class Events : Node
 	[Signal] public delegate void RelayStateChangedEventHandler(string relayId, string state, float progress);
 	[Signal] public delegate void RelaysChangedEventHandler(int online, int total);
 	[Signal] public delegate void CheckpointReachedEventHandler(Vector3 at);
+	/// <summary>Un canal de progresión se activa (tutorial hecho, repetidor en línea...). Las barreras escuchan.</summary>
+	[Signal] public delegate void TriggerFiredEventHandler(string channel);
+	/// <summary>Dónde está el objetivo actual (la flecha del HUD apunta allí).</summary>
+	[Signal] public delegate void ObjectiveMarkerChangedEventHandler(Vector3 at, bool visible);
 
 	// --- Jefe ---
 	[Signal] public delegate void BossStartedEventHandler(string bossName, int maxHealth);
@@ -83,4 +87,8 @@ public partial class Events : Node
 	public static void Prompt(string text) => Bus?.EmitSignal(SignalName.PromptChanged, text);
 
 	public static void Objective(string text) => Bus?.EmitSignal(SignalName.ObjectiveChanged, text);
+
+	public static void Trigger(string channel) => Bus?.EmitSignal(SignalName.TriggerFired, channel);
+
+	public static void ObjectiveAt(Vector3 at, bool visible = true) => Bus?.EmitSignal(SignalName.ObjectiveMarkerChanged, at, visible);
 }

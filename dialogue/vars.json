@@ -1,9 +1,12 @@
 {
   // Variables de la historia con su valor inicial. Los diálogos las leen y las cambian.
-  "chispa_trust": 0,
+  "chispa_trust": 0,       // Confianza de Chispa: sube con respuestas amables.
+  "mercy": 0,              // Compasión con las máquinas de la ciudad.
+  "tutorial_done": false,
   "cargo_met": false,
+  "knows_core": false,     // Sabe que el núcleo de NODO está dentro del Gólem.
+  "vigia_choice": "",      // "liberado" o "desguazado".
   "golem_met": false,
-  "knows_core": false,
-  "relays_online": 0,
+  "relays_online": 0,      // Lo actualiza el juego.
   "ending_choice": ""
 }

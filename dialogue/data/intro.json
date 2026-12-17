@@ -1,0 +1,22 @@
+{
+  "start": "despertar",
+  "nodes": {
+    "despertar": { "speaker": "chispa", "line": "¡Eh! ¡EH! ¿Me oyes? Sistemas de T-7... arrancando. ¡Vamos, vamos, vamos!", "next": "t7_arranca" },
+    "t7_arranca": { "speaker": "t7", "line": "...Diagnóstico completo. Unidad de mantenimiento T-7 operativa. ¿Qué ha pasado?", "next": "explica" },
+    "explica": { "speaker": "chispa", "line": "NODO, la inteligencia que gestiona la ciudad, se ha vuelto loca. Ha tomado el control de todos los robots. Todos menos tú, que estabas apagado en el taller.", "choices": [
+      { "text": "¿Y tú quién eres?", "to": "quien", "set": { "chispa_trust": "chispa_trust + 1" } },
+      { "text": "Al grano. ¿Qué hay que hacer?", "to": "plan" },
+      { "text": "¿Por qué debería ayudarte?", "to": "por_que" }
+    ] },
+    "quien": { "speaker": "chispa", "line": "Chispa, unidad de compañía. Mi trabajo era encender farolas y dar los buenos días. Ahora... intento que no nos desguacen a los dos.", "next": "plan" },
+    "por_que": { "speaker": "chispa", "line": "Porque si NODO termina de reescribirse, borrará a cualquier máquina que no obedezca. Incluido tú. ¿Te vale como motivo?", "next": "plan" },
+    "plan": { "speaker": "chispa", "line": "Hay tres repetidores de señal en la ciudad: el Mercado, el Polígono Industrial y el Puerto. Si los reinicias, podremos emitir el código de reinicio a la Plaza Central, donde se esconde NODO.", "next": "controles" },
+    "controles": { "speaker": "chispa", "line": "Muévete con [b]WASD[/b], apunta con el ratón y dispara con el [b]clic izquierdo[/b]. Ojo con el calor del bláster. [b]Espacio[/b] para esquivar y [b]clic derecho[/b] para el pulso que aturde.", "next": "barricada" },
+    "barricada": { "speaker": "chispa", "line": "La salida del taller está bloqueada. Esa barricada no cederá a tiros... pero ese barril rojo de al lado es otra historia.", "choices": [
+      { "text": "Entendido. Volaré la barricada.", "to": "fin" },
+      { "text": "¿Vienes conmigo?", "to": "contigo", "set": { "chispa_trust": "chispa_trust + 1" } }
+    ] },
+    "contigo": { "speaker": "chispa", "line": "Te hablaré por radio. Soy más útil donde no me disparen. ¡Suerte, grandullón!", "next": "fin" },
+    "fin": { "do": ["objective:Destruye la barricada con el barril explosivo"], "end": true }
+  }
+}

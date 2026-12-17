@@ -1,0 +1,31 @@
+{
+  "start": "entrada",
+  "nodes": {
+    "entrada": { "branch": [
+      { "if": "cargo_met", "to": "saludo" },
+      { "to": "presenta" }
+    ] },
+    "presenta": { "speaker": "cargo", "line": "¡Alto, alto! No dispares, que no estoy conectado a NODO. Me desenchufé a tiempo: un robot de carga sabe cuándo soltar el paquete.", "set": { "cargo_met": true }, "next": "negocio" },
+    "negocio": { "speaker": "cargo", "line": "Me llamo Cargo. Tú me traes chatarra y yo te instalo mejoras. Precios justos... bueno, precios.", "next": "tienda" },
+    "saludo": { "speaker": "cargo", "line": "¡Mi cliente favorito! Llevas {scrap} de chatarra. ¿Qué te pongo?", "next": "tienda" },
+    "tienda": { "speaker": "cargo", "line": "Esto es lo que hay en el almacén:", "choices": [
+      { "text": "Mejorar bláster ({upgrade_blaster}/3): más cadencia y daño. {cost_blaster} de chatarra", "if": "upgrade_blaster < 3 and scrap >= cost_blaster", "to": "comprado", "do": ["buy_upgrade:blaster"] },
+      { "text": "Mejorar refrigeración ({upgrade_coolant}/3): más disparos antes de sobrecalentar. {cost_coolant}", "if": "upgrade_coolant < 3 and scrap >= cost_coolant", "to": "comprado", "do": ["buy_upgrade:coolant"] },
+      { "text": "Mejorar blindaje ({upgrade_armor}/3): +25 de integridad máxima. {cost_armor}", "if": "upgrade_armor < 3 and scrap >= cost_armor", "to": "comprado", "do": ["buy_upgrade:armor"] },
+      { "text": "Mejorar pulso ({upgrade_emp}/3): más alcance. {cost_emp}", "if": "upgrade_emp < 3 and scrap >= cost_emp", "to": "comprado", "do": ["buy_upgrade:emp"] },
+      { "text": "¿Qué sabes de NODO?", "if": "not knows_core", "to": "nodo" },
+      { "text": "Repárame, por favor.", "if": "health < max_health", "to": "reparar" },
+      { "text": "Nada por ahora. Adiós.", "to": "adios" }
+    ] },
+    "comprado": { "speaker": "cargo", "line": "¡Instalado! Ni se nota la soldadura. Te quedan {scrap} de chatarra.", "next": "tienda" },
+    "reparar": { "speaker": "cargo", "line": "Las reparaciones las regalo: un cliente desmontado no me compra nada.", "do": ["heal"], "next": "tienda" },
+    "nodo": { "speaker": "cargo", "line": "Ah, eso es información de la buena. Te costará 15 de chatarra... a menos que alguien de confianza responda por ti.", "choices": [
+      { "text": "Chispa responde por mí.", "if": "chispa_trust >= 2", "to": "nucleo", "set": { "chispa_trust": "chispa_trust + 1" } },
+      { "text": "Toma, 15 de chatarra.", "if": "scrap >= 15", "to": "nucleo", "do": ["take_scrap:15"] },
+      { "text": "Ahora no.", "to": "tienda" }
+    ] },
+    "nucleo": { "speaker": "cargo", "line": "NODO no está en ningún servidor: se ha metido en el Gólem, el robot de obras de la Plaza Central. Si le rompes el blindaje, su núcleo queda al aire. Con la señal de los tres repetidores podrías reiniciarlo en vez de destruirlo.", "set": { "knows_core": true }, "next": "nucleo2" },
+    "nucleo2": { "speaker": "cargo", "line": "Y no me preguntes cómo lo sé. Los robots de carga oímos muchas cosas en los muelles.", "next": "tienda" },
+    "adios": { "speaker": "cargo", "line": "¡Vuelve con los bolsillos llenos!", "end": true }
+  }
+}

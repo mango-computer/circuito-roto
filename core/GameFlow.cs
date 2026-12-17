@@ -27,6 +27,7 @@ public partial class GameFlow : Node
 	public override void _Ready()
 	{
 		ProcessMode = ProcessModeEnum.Always; // Tiene que oír "pausa" con el árbol pausado.
+		Settings.Load();
 		Machine = new StateMachine<GameFlow>(this, "flujo")
 			.Add(new TitleState())
 			.Add(new PlayingState())

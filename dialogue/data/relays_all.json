@@ -1,0 +1,11 @@
+{
+  "start": "a",
+  "nodes": {
+    "a": { "speaker": "chispa", "line": "¡Los tres repetidores emiten! La barrera de la Plaza Central se ha caído. NODO te espera dentro del Gólem.", "next": "b" },
+    "b": { "speaker": "chispa", "line": "Hay una estación de carga junto a la entrada. Úsala antes de entrar. Y T-7... vuelve de una pieza.", "choices": [
+      { "text": "Volveré.", "to": "fin", "set": { "chispa_trust": "chispa_trust + 1" } },
+      { "text": "No prometo nada.", "to": "fin" }
+    ] },
+    "fin": { "do": ["objective:Entra en la Plaza Central y detén a NODO"], "end": true }
+  }
+}

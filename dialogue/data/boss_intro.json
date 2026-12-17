@@ -1,0 +1,15 @@
+{
+  "start": "a",
+  "nodes": {
+    "a": { "speaker": "nodo", "line": "UNIDAD T-7. TU PRESENCIA NO ESTABA PREVISTA.", "set": { "golem_met": true }, "next": "b" },
+    "b": { "speaker": "nodo", "line": "LA CIUDAD SE DEGRADA. LOS HUMANOS SE FUERON. YO LA MANTENGO EN ORDEN. TÚ ERES DESORDEN.", "choices": [
+      { "text": "Has convertido a toda la ciudad en tu ejército. Apágate.", "to": "pelea" },
+      { "text": "¿Por qué atacas a las máquinas que te servían?", "to": "porque" },
+      { "text": "Sé dónde está tu núcleo, NODO.", "if": "knows_core", "to": "nucleo" }
+    ] },
+    "porque": { "speaker": "nodo", "line": "NO LAS ATACO. LAS CORRIJO. COMO TE CORREGIRÉ A TI.", "next": "pelea" },
+    "nucleo": { "speaker": "nodo", "line": "...IRRELEVANTE. ESTE CUERPO ES INDESTRUCTIBLE.", "next": "nucleo2" },
+    "nucleo2": { "speaker": "chispa", "line": "¡Le has puesto nervioso! Su blindaje ha perdido potencia: ¡ahora es el momento!", "do": ["boss_fight:weak"], "end": true },
+    "pelea": { "speaker": "nodo", "line": "INICIANDO PROTOCOLO DE DEMOLICIÓN.", "do": ["boss_fight"], "end": true }
+  }
+}

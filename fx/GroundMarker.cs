@@ -15,7 +15,7 @@ public partial class GroundMarker : MeshInstance3D
 		var marker = new GroundMarker { Radius = radius, Duration = duration };
 		if (tint.HasValue)
 			marker.Tint = tint.Value;
-		from.GetTree().CurrentScene.AddChild(marker);
+		Combat.SceneRoot(from).AddChild(marker);
 		marker.GlobalPosition = new Vector3(at.X, 0.06f, at.Z);
 		return marker;
 	}
