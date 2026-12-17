@@ -22,6 +22,8 @@ public partial class Playtest : SceneTree
 		_scenarios["story"] = Story;
 		_scenarios["route"] = Route;
 		_scenarios["tutorial"] = Tutorial;
+		_scenarios["continue"] = ContinueFlow;
+		_scenarios["endings"] = Endings;
 		string[] args = OS.GetCmdlineUserArgs();
 		string name = args.Length > 0 ? args[0] : "arena";
 		_ = Run(name);
@@ -136,6 +138,69 @@ public partial class Playtest : SceneTree
 			await Seconds(0.05);
 		}
 		Release("fire");
+	}
+
+	/// <summary>Guardar y continuar de punta a punta: juega un tramo, sale al título, pulsa Continuar.</summary>
+	private async Task ContinueFlow()
+	{
+		const float p = 48.66f;
+		HookEvents();
+		SaveGame.Delete();
+		await Load("res://ui/title_screen.tscn");
+		await Seconds(0.8);
+		Accept();
+		await Seconds(2.0);
+		_player = (Player)GetFirstNodeInGroup("player");
+		await Seconds(1.0);
+		await TalkThrough("intro");
+		var barrel = CurrentScene.GetNode<Node3D>("Blocks/Taller/BarrilTutorial");
+		await WalkTo(barrel.GlobalPosition + new Vector3(0, 0, 9), 6.0);
+		await FireAt(barrel, 1.5);
+		await Seconds(0.5);
+		await TalkThrough("tutorial_done");
+		await DefendRelay("RepetidorMercado", new Vector3(0.5f * p + 4, 0, 0.5f * p - 6));
+		await TalkThrough("relay1_done");
+		// Pisa la estación del Mercado: guarda ahí.
+		var station = CurrentScene.GetNode<Node3D>("Gameplay/EstacionMercado");
+		Teleport(station.GlobalPosition + new Vector3(0, 0, 5));
+		await WalkTo(station.GlobalPosition, 3.0);
+		await Seconds(0.5);
+		int scrap = GameState.Instance.Scrap;
+		Vector3 stationPos = station.GlobalPosition;
+		Log($"guardado existe: {SaveGame.Exists()}, chatarra {scrap}");
+		GameFlow.Instance.GoToTitle();
+		await Seconds(1.0);
+		Shot("continuar_titulo");
+		GameState.Instance.NewGame(); // Como si se hubiera cerrado el juego: la memoria no cuenta.
+		Accept(); // El primer botón ahora es "Continuar".
+		await Seconds(2.5);
+		_player = (Player)GetFirstNodeInGroup("player");
+		var gate = CurrentScene.GetNode<Barrier>("Gates/BarreraAvenida");
+		var relay = CurrentScene.GetNode<Relay>("Gameplay/RepetidorMercado");
+		Log($"tras continuar: escena {CurrentScene.Name}, flujo {GameFlow.Instance.CurrentState}");
+		Log($"  repetidor Mercado {relay.Machine.CurrentName}, barrera avenida abierta {gate.IsOpen}, barricada {(CurrentScene.GetNodeOrNull("Blocks/Taller/BarricadaTutorial") == null ? "no está" : "SIGUE")}");
+		Log($"  jugador a {_player.GlobalPosition.DistanceTo(stationPos):0.0} m de la estación, chatarra {GameState.Instance.Scrap} (antes {scrap}), confianza {GameState.Instance.Story["chispa_trust"]}");
+		Shot("continuar_nivel");
+	}
+
+	/// <summary>Cómo queda la ciudad con cada final.</summary>
+	private async Task Endings()
+	{
+		const float p = 48.66f;
+		foreach (string ending in new[] { "reinicio", "demolicion" })
+		{
+			GameState.Instance.NewGame();
+			await Load("res://level/city.tscn");
+			await Seconds(1.6);
+			DialogueManager.Instance.Finish();
+			_player = (Player)GetFirstNodeInGroup("player");
+			Teleport(new Vector3(1.0f * p, 0, 1.0f * p - 4));
+			CurrentScene.GetNode<CameraRig>("CameraRig").SetZoom(55.0f);
+			await Seconds(1.5);
+			GameState.Instance.Win(ending);
+			await Seconds(2.9);
+			Shot($"final_{ending}");
+		}
 	}
 
 	// --- Recorrido a pie por la malla de navegación ---

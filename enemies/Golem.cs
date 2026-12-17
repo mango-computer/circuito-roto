@@ -42,6 +42,13 @@ public partial class Golem : Enemy
 		Rig.LegTurnSpeed = 160.0f;
 		Rig.StepRate = 1.3f;
 		Rig.SetGlow(0.15f);
+		// Cada pisada del Gólem se oye y hace temblar la cámara si está cerca.
+		Rig.Footstep += () =>
+		{
+			Events.Sound("step_heavy", GlobalPosition);
+			if (Target != null && DistanceToTarget < 30.0f)
+				Events.Shake(0.12f);
+		};
 		Laser = new MeshInstance3D
 		{
 			Mesh = new BoxMesh { Size = new Vector3(0.7f, 0.7f, 34.0f) },

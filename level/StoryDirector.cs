@@ -26,6 +26,7 @@ public partial class StoryDirector : Node
 	{
 		Events.Bus.TriggerFired += OnTrigger;
 		Events.Bus.DialogueFinished += OnDialogueFinished;
+		Events.Bus.GameWon += OnGameWon;
 		if (GameState.Instance.StoryFlag("intro_seen"))
 		{
 			GetTree().CreateTimer(1.2).Timeout += RestoreObjective;
@@ -44,6 +45,44 @@ public partial class StoryDirector : Node
 	{
 		Events.Bus.TriggerFired -= OnTrigger;
 		Events.Bus.DialogueFinished -= OnDialogueFinished;
+		Events.Bus.GameWon -= OnGameWon;
+	}
+
+	/// <summary>
+	/// La decisión final se ve en la ciudad: cae la noche y la diferencia la ponen las luces.
+	/// Reinicio y simbiosis encienden las farolas en cadena; demolición deja la ciudad a oscuras.
+	/// </summary>
+	private void OnGameWon(string ending)
+	{
+		bool dark = ending == "demolicion";
+		Color lampColor = ending == "simbiosis" ? new Color(0.55f, 1.0f, 0.75f) : new Color(1.0f, 0.82f, 0.55f);
+		Node level = GetParent();
+		Tween night = CreateTween().SetParallel();
+		if (level.GetNodeOrNull<DirectionalLight3D>("Sun") is DirectionalLight3D sun)
+			night.TweenProperty(sun, "light_energy", dark ? 0.08f : 0.2f, 2.5);
+		if (level.GetNodeOrNull<WorldEnvironment>("WorldEnvironment")?.Environment is Environment env)
+		{
+			night.TweenProperty(env, "ambient_light_energy", dark ? 0.12f : 0.3f, 2.5);
+			night.TweenProperty(env, "background_energy_multiplier", dark ? 0.15f : 0.35f, 2.5);
+		}
+		var center = GetTree().GetFirstNodeInGroup("player") as Node3D;
+		foreach (Node n in GetTree().GetNodesInGroup("street_lights"))
+		{
+			if (n is not StreetLight light)
+				continue;
+			// En cadena, de cerca a lejos, cuando ya ha anochecido.
+			double delay = 1.2 + (center != null ? light.GlobalPosition.DistanceTo(center.GlobalPosition) / 50.0 : 0.0);
+			light.SetLit(dark ? 0.0f : 4.0f, lampColor, delay);
+		}
+		foreach (Node n in GetTree().GetNodesInGroup("enemies"))
+		{
+			if (n is not Enemy e || !e.IsAlive || e is Golem)
+				continue;
+			if (dark)
+				e.Rig.SetGlow(0.0f);
+			else
+				e.Rig.Flash(new Color(0.4f, 0.9f, 1.0f), 2.0, 0.6f);
+		}
 	}
 
 	private void OnTrigger(string channel)

@@ -135,8 +135,9 @@ public partial class TitleScreen : Node3D
 		ShowMain();
 		var credit = new Label { Text = "Godot 4.8 · C# · Ciudad: Quaternius (CC0) · Explosiones: BinbunVFX (CC0)" };
 		credit.AddThemeFontSizeOverride("font_size", 14);
-		credit.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft);
-		credit.OffsetLeft = 24;
+		credit.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight);
+		credit.GrowHorizontal = Control.GrowDirection.Begin;
+		credit.OffsetRight = -24;
 		credit.OffsetTop = -36;
 		_ui.AddChild(credit);
 	}

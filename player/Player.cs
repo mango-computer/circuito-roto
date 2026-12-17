@@ -44,6 +44,7 @@ public partial class Player : CharacterBody3D, IDamageable
 		Weapon = GetNode<Weapon>("Weapon");
 		Pulse = GetNode<PulseAbility>("Pulse");
 		Rig.EnableXRay(new ShaderMaterial { Shader = GD.Load<Shader>("res://voxel/xray.gdshader") });
+		Rig.Footstep += () => Events.Sound("step", GlobalPosition);
 		AimPoint = GlobalPosition + Vector3.Forward * 5.0f;
 
 		GameState gs = GameState.Instance;

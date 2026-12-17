@@ -39,7 +39,7 @@ public partial class Menus : CanvasLayer
 				ShowGameOver();
 				break;
 			case "VictoryState":
-				GetTree().CreateTimer(1.2).Timeout += ShowVictory;
+				GetTree().CreateTimer(3.0).Timeout += ShowVictory;
 				break;
 			default:
 				Clear();

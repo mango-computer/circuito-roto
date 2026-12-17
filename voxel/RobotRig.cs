@@ -22,6 +22,9 @@ public partial class RobotRig : Node3D
 	public float TorsoTurnSpeed { get; set; } = 720.0f;
 	public float LegTurnSpeed { get; set; } = 400.0f;
 
+	/// <summary>Un pie (o pata) acaba de apoyarse. Lo usan el jugador y el jefe para sonido y temblor.</summary>
+	public event System.Action Footstep;
+
 	public RobotMeshes Meshes { get; private set; }
 	public Node3D Torso { get; private set; }
 	public float Height => Meshes?.Height ?? 1.0f;
@@ -83,8 +86,15 @@ public partial class RobotRig : Node3D
 		AnimateLegs(stride, h);
 	}
 
+	private float _lastStepSin;
+
 	private void AnimateLegs(float stride, float h)
 	{
+		// Un pie se apoya cuando el seno del paso cruza de positivo a negativo (dos veces por ciclo).
+		float stepSin = Mathf.Sin(_phase * 2.0f);
+		if (stride > 0.2f && _lastStepSin > 0.0f && stepSin <= 0.0f)
+			Footstep?.Invoke();
+		_lastStepSin = stepSin;
 		bool biped = _legs.Count == 2;
 		for (int i = 0; i < _legs.Count; i++)
 		{

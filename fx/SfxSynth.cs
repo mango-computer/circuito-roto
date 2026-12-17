@@ -122,6 +122,8 @@ public static class SfxSynth
 			["ui_accept"] = Make(L(Wave.Square, 700, 1100, 0.06f, 0.15f)),
 			["ui_move"] = Make(L(Wave.Square, 900, 900, 0.03f, 0.1f)),
 			["boss_roar"] = Make(L(Wave.Saw, 90, 50, 1.4f, 0.5f, a: 0.15f, lp: 900, trem: 12), L(Wave.Noise, 1, 1, 1.2f, 0.4f, lp: 600)),
+			["step"] = Make(L(Wave.Noise, 1, 1, 0.08f, 0.18f, lp: 600), L(Wave.Sine, 90, 50, 0.08f, 0.2f)),
+			["step_heavy"] = Make(L(Wave.Noise, 1, 1, 0.25f, 0.5f, lp: 300), L(Wave.Sine, 55, 28, 0.3f, 0.7f)),
 			["radio"] = Make(L(Wave.Noise, 1, 1, 0.12f, 0.15f, lp: 4000), L(Wave.Sine, 1400, 1400, 0.05f, 0.12f, delay: 0.1f)),
 			["alarm"] = Make(L(Wave.Square, 660, 660, 0.12f, 0.15f), L(Wave.Square, 520, 520, 0.12f, 0.15f, delay: 0.16f), L(Wave.Square, 660, 660, 0.12f, 0.15f, delay: 0.32f)),
 			["laser"] = Make(L(Wave.Saw, 220, 230, 1.2f, 0.25f, a: 0.05f, trem: 40), L(Wave.Sine, 880, 900, 1.2f, 0.15f)),
