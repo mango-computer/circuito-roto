@@ -71,6 +71,7 @@ public partial class CityBuilder : SceneTree
 		Puerto();
 		PlazaCentral();
 		Gates();
+		RadioZones();
 		StreetEnemies();
 		Systems();
 		BakeNavigation();
@@ -376,10 +377,28 @@ public partial class CityBuilder : SceneTree
 	private Vector3 Corner(int c, int r, float sx, float sz) =>
 		BlockCenter(c, r) + new Vector3(sx * BlockSize / 2.0f, 0, sz * BlockSize / 2.0f);
 
-	private void ZoneTriggerAt(Node parent, string name, Vector3 center, Vector3 size, string zone, string objective = "", string channel = "", string dialogue = "")
+	private void ZoneTriggerAt(Node parent, string name, Vector3 center, Vector3 size, string zone, string objective = "", string channel = "", string dialogue = "", string radio = "")
 	{
-		var z = Add(parent, new ZoneTrigger { Name = name, ZoneName = zone, Objective = objective, Channel = channel, Dialogue = dialogue, Size = size });
+		var z = Add(parent, new ZoneTrigger { Name = name, ZoneName = zone, Objective = objective, Channel = channel, Dialogue = dialogue, Size = size, Radio = radio });
 		z.Position = center;
+	}
+
+	/// <summary>Comentarios de radio de Chispa al pasar por las calles (no detienen la partida).</summary>
+	private void RadioZones()
+	{
+		var g = Group("Radio");
+		ZoneTriggerAt(g, "RadioCalleSalida", Cross(0, 1) + new Vector3(Half + 12, 0, 0), new Vector3(24, 6, 18), "",
+			radio: "chispa|¡Cuidado, exploradores! Cuando se agachan y brillan en naranja, van a embestir: esquiva con Espacio.");
+		ZoneTriggerAt(g, "RadioMercado", Cross(0, 0) + new Vector3(0, 0, Half + 12), new Vector3(18, 6, 24), "",
+			radio: "chispa|Cargo tiene su puesto en el Mercado, junto a la entrada oeste. Dile que vas de mi parte.");
+		ZoneTriggerAt(g, "RadioAvenida", Cross(1, 0) + new Vector3(Half + 8, 0, 0), new Vector3(16, 6, 18), "",
+			radio: "chispa|Ese luchador lleva escudo frontal. Rodéalo, espera a que falle el golpe o apágalo con el pulso.");
+		ZoneTriggerAt(g, "RadioIndustrial", Cross(2, 0) + new Vector3(Half + 8, 0, 0), new Vector3(16, 6, 18), "",
+			radio: "chispa|¡Tanques! Si ves un círculo rojo en el suelo, sal de él. Y los obuses se pueden derribar a tiros.");
+		ZoneTriggerAt(g, "RadioPuerto", Cross(3, 1) + new Vector3(0, 0, -Half - 6), new Vector3(18, 6, 12), "",
+			radio: "chispa|El Vigía está entre los contenedores del muelle. No parece hostil... échale un vistazo.");
+		ZoneTriggerAt(g, "RadioCalleSur", Cross(0, 2) + new Vector3(Half + 8, 0, 0), new Vector3(16, 6, 18), "",
+			radio: "chispa|Por aquí hay chatarra suelta... y algún guardián. Ojo, que gira despacio: rodéalo.");
 	}
 
 	private void Taller()

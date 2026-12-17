@@ -10,6 +10,8 @@ public partial class ZoneTrigger : Area3D
 	[Export] public string Objective { get; set; } = "";
 	[Export] public string Channel { get; set; } = "";
 	[Export] public string Dialogue { get; set; } = "";
+	/// <summary>Comentario de radio "personaje|texto" que se muestra sin parar la partida.</summary>
+	[Export] public string Radio { get; set; } = "";
 	[Export] public Vector3 Size { get; set; } = new(20, 6, 20);
 	[Export] public bool Once { get; set; } = true;
 
@@ -36,5 +38,10 @@ public partial class ZoneTrigger : Area3D
 			Events.Trigger(Channel);
 		if (Dialogue != "")
 			DialogueManager.Instance?.Start(Dialogue);
+		if (Radio != "")
+		{
+			string[] parts = Radio.Split('|', 2);
+			Events.Bus.EmitSignal(Events.SignalName.Radio, parts[0], parts.Length > 1 ? parts[1] : "");
+		}
 	}
 }

@@ -53,6 +53,8 @@ public partial class Events : Node
 	// --- Diálogo y final ---
 	[Signal] public delegate void DialogueStartedEventHandler(string dialogueId);
 	[Signal] public delegate void DialogueFinishedEventHandler(string dialogueId);
+	/// <summary>Comentario por radio que no detiene la partida (subtítulo en el HUD).</summary>
+	[Signal] public delegate void RadioEventHandler(string speakerId, string text);
 	[Signal] public delegate void GameWonEventHandler(string endingId);
 
 	public override void _EnterTree()

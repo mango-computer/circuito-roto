@@ -34,6 +34,10 @@ public partial class Hud : CanvasLayer
 	private Label _arrowDistance;
 	private Control _crosshair;
 	private ColorRect _vignette;
+	private PanelContainer _radio;
+	private Label _radioName;
+	private Label _radioText;
+	private Tween _radioTween;
 	private ShaderMaterial _vignetteMat;
 	private bool _lowHealth;
 	private Tween _messageTween;
@@ -62,6 +66,7 @@ public partial class Hud : CanvasLayer
 		bus.BossDefeated += OnBossDefeated;
 		bus.RelayStateChanged += OnRelayState;
 		bus.DamageDealt += OnDamage;
+		bus.Radio += OnRadio;
 		GameFlow.Instance.FlowChanged += OnFlow;
 		GameState gs = GameState.Instance;
 		OnHealth(gs.Health, gs.MaxHealth);
@@ -89,6 +94,7 @@ public partial class Hud : CanvasLayer
 		bus.BossDefeated -= OnBossDefeated;
 		bus.RelayStateChanged -= OnRelayState;
 		bus.DamageDealt -= OnDamage;
+		bus.Radio -= OnRadio;
 		GameFlow.Instance.FlowChanged -= OnFlow;
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 	}
@@ -174,6 +180,22 @@ public partial class Hud : CanvasLayer
 
 		_crosshair = new Crosshair { MouseFilter = Control.MouseFilterEnum.Ignore };
 		_root.AddChild(_crosshair);
+
+		// Radio: subtítulo abajo a la izquierda que no detiene la partida.
+		_radio = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+		_radio.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft);
+		_radio.OffsetLeft = 24;
+		_radio.OffsetRight = 560;
+		_radio.OffsetTop = -150;
+		_radio.OffsetBottom = -24;
+		_radio.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = new Color(0.03f, 0.05f, 0.08f, 0.8f), BorderColor = new Color(0.45f, 0.8f, 0.5f, 0.8f), BorderWidthLeft = 4, ContentMarginLeft = 14, ContentMarginRight = 14, ContentMarginTop = 8, ContentMarginBottom = 8 });
+		_root.AddChild(_radio);
+		var radioCol = new VBoxContainer();
+		_radio.AddChild(radioCol);
+		_radioName = MakeLabel(radioCol, "", 17, new Color(0.7f, 0.95f, 0.5f), HorizontalAlignment.Left);
+		_radioText = MakeLabel(radioCol, "", 19, Colors.White, HorizontalAlignment.Left);
+		_radioText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+		_radioText.CustomMinimumSize = new Vector2(500, 0);
 
 		// Viñeta roja que late cuando queda poca integridad.
 		_vignetteMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://ui/vignette.gdshader") };
@@ -327,6 +349,21 @@ public partial class Hud : CanvasLayer
 		if (_numbers.TryGetValue(id, out DamageNumber last) && IsInstanceValid(last) && last.Add(amount))
 			return;
 		_numbers[id] = DamageNumber.Spawn(target, at, amount);
+	}
+
+	private void OnRadio(string speakerId, string text)
+	{
+		DialogueManager.Instance.Speakers.TryGetValue(speakerId, out SpeakerData speaker);
+		_radioName.Text = $"RADIO · {speaker?.Name ?? speakerId}";
+		_radioText.Text = text;
+		_radio.Visible = true;
+		_radio.Modulate = Colors.White;
+		_radioTween?.Kill();
+		_radioTween = _radio.CreateTween();
+		_radioTween.TweenInterval(Mathf.Clamp(text.Length / 14.0f, 3.5f, 8.0f));
+		_radioTween.TweenProperty(_radio, "modulate:a", 0.0f, 0.6);
+		_radioTween.TweenCallback(Callable.From(() => _radio.Visible = false));
+		Events.Sound("radio", Vector3.Zero);
 	}
 
 	private void OnFlow(string state)

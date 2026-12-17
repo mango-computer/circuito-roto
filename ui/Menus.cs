@@ -103,6 +103,9 @@ public partial class Menus : CanvasLayer
 		var full = new CheckButton { Text = "Pantalla completa", ButtonPressed = Settings.Fullscreen };
 		full.Toggled += Settings.SetFullscreen;
 		c.AddChild(full);
+		var perf = new CheckButton { Text = "Modo rendimiento (sin SSAO ni antialiasing)", ButtonPressed = Settings.Performance };
+		perf.Toggled += Settings.SetPerformance;
+		c.AddChild(perf);
 		UiKit.Button(c, "Volver", ShowPause);
 		FocusFirst(c);
 	}

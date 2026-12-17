@@ -32,42 +32,46 @@ public partial class TitleScreen : Node3D
 			GlowBloom = 0.2f,
 		};
 		AddChild(new WorldEnvironment { Environment = env });
-		AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-25, -120, 0), LightColor = new Color(1.0f, 0.8f, 0.6f), LightEnergy = 1.6f, ShadowEnabled = true });
+		// Luz desde el lado de la cámara para que se vean las caras de los robots.
+		AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-38, 25, 0), LightColor = new Color(1.0f, 0.82f, 0.62f), LightEnergy = 1.7f, ShadowEnabled = true });
 		var ground = new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(300, 300) }, Position = Vector3.Down * 0.02f };
 		ground.MaterialOverride = new StandardMaterial3D { AlbedoTexture = GD.Load<Texture2D>("res://assets/city/T_Concrete_Asphalt_BaseColor.png"), AlbedoColor = new Color(0.55f, 0.55f, 0.58f), Uv1Scale = new Vector3(40, 40, 40) };
 		AddChild(ground);
+		// Cruce en primer plano; calles y edificios hacia el fondo (lejos de la cámara, -X y -Z).
 		Place("Street_4WayIntersection", new Vector3(0, 0.15f, 0), 0);
-		for (int i = 0; i < 3; i++)
+		for (int i = 0; i < 4; i++)
 		{
-			Place("Street_4Lane", new Vector3(15.33f + i * 6, 0.15f, 0), 0);
-			Place("Street_4Lane", new Vector3(0, 0.15f, 15.33f + i * 6), 90);
+			Place("Street_4Lane", new Vector3(-15.33f - i * 6, 0.15f, 0), 0);
+			Place("Street_4Lane", new Vector3(0, 0.15f, -15.33f - i * 6), 90);
 		}
-		Place("Building_Large_2", new Vector3(-20, 0.15f, -10), 90);
-		Place("Building_Medium_2_001", new Vector3(18, 0.15f, -14), 180);
-		Place("Building_Small_1", new Vector3(-16, 0.15f, 20), 90);
-		AddChild(new StreetLight { Position = new Vector3(11.3f, 0.15f, 11.3f), RotationDegrees = new Vector3(0, 45, 0) });
+		Place("Building_Large_2", new Vector3(-30, 0.15f, -14), 90);
+		Place("Building_Medium_2_001", new Vector3(-14, 0.15f, -30), 0);
+		Place("Building_Small_1", new Vector3(-36, 0.15f, 14), 90);
+		AddChild(new StreetLight { Position = new Vector3(11.3f, 0.15f, -11.3f), RotationDegrees = new Vector3(0, 135, 0) });
+		AddChild(new StreetLight { Position = new Vector3(-11.3f, 0.15f, 11.3f), RotationDegrees = new Vector3(0, -45, 0) });
 
-		var hero = new RobotRig { RobotId = "trooper", Position = new Vector3(2, 0, 4) };
+		float facingCamera = Mathf.DegToRad(-135); // Mirar hacia +X+Z, donde está la cámara.
+		var hero = new RobotRig { RobotId = "trooper", Position = new Vector3(5, 0, 5) };
 		AddChild(hero);
-		hero.SnapTo(Mathf.DegToRad(45), Mathf.DegToRad(30));
-		var chispa = new RobotRig { RobotId = "chispa", Position = new Vector3(-2.5f, 0, 6) };
+		hero.SnapTo(facingCamera, facingCamera + 0.25f);
+		var chispa = new RobotRig { RobotId = "chispa", Position = new Vector3(1.5f, 0, 9) };
 		AddChild(chispa);
-		chispa.SnapTo(Mathf.DegToRad(70), Mathf.DegToRad(70));
+		chispa.SnapTo(facingCamera + 0.4f, facingCamera + 0.6f);
 		string[] enemies = { "recon", "spider", "fighter" };
 		_walkers = new RobotRig[enemies.Length];
 		for (int i = 0; i < enemies.Length; i++)
 		{
-			var rig = new RobotRig { RobotId = enemies[i], Position = new Vector3(-30 + i * 9, 0, -3 + i * 2.5f) };
+			var rig = new RobotRig { RobotId = enemies[i], Position = new Vector3(-40 + i * 12, 0, -4 + i * 1.5f) };
 			AddChild(rig);
 			rig.Stride = 0.6f;
 			rig.SnapTo(Mathf.DegToRad(-90), Mathf.DegToRad(-90));
 			_walkers[i] = rig;
 		}
-		var tank = new RobotRig { RobotId = "golem", Position = new Vector3(-6, 0, -26) };
-		AddChild(tank);
-		tank.SnapTo(Mathf.DegToRad(20), Mathf.DegToRad(20));
+		var golem = new RobotRig { RobotId = "golem", Position = new Vector3(-16, 0, -16) };
+		AddChild(golem);
+		golem.SnapTo(facingCamera, facingCamera);
 
-		_cam = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = 34, Current = true, Far = 300 };
+		_cam = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = 28, Current = true, Far = 300 };
 		AddChild(_cam);
 		PlaceCamera();
 	}
@@ -82,12 +86,12 @@ public partial class TitleScreen : Node3D
 
 	private void PlaceCamera()
 	{
-		float yaw = Mathf.DegToRad(45 + Mathf.Sin(_time * 0.15f) * 8);
-		var focus = new Vector3(-6, 2, 0);
+		float yaw = Mathf.DegToRad(45 + Mathf.Sin(_time * 0.15f) * 6);
+		var focus = new Vector3(-6, 3, -6);
 		var offset = new Vector3(Mathf.Sin(yaw), 0.82f, Mathf.Cos(yaw)) * 80;
 		_cam.Position = focus + offset;
 		_cam.LookAt(focus);
-		_cam.HOffset = 9.0f;
+		_cam.HOffset = -9.0f; // La escena a la derecha; el título a la izquierda.
 	}
 
 	public override void _Process(double delta)
@@ -97,8 +101,8 @@ public partial class TitleScreen : Node3D
 		foreach (RobotRig r in _walkers)
 		{
 			r.Position += Vector3.Right * (float)delta * 3.0f;
-			if (r.Position.X > 24)
-				r.Position = new Vector3(-34, 0, r.Position.Z);
+			if (r.Position.X > 26)
+				r.Position = new Vector3(-44, 0, r.Position.Z);
 		}
 	}
 
@@ -168,6 +172,9 @@ public partial class TitleScreen : Node3D
 		var full = new CheckButton { Text = "Pantalla completa", ButtonPressed = Settings.Fullscreen };
 		full.Toggled += Settings.SetFullscreen;
 		c.AddChild(full);
+		var perf = new CheckButton { Text = "Modo rendimiento (sin SSAO ni antialiasing)", ButtonPressed = Settings.Performance };
+		perf.Toggled += Settings.SetPerformance;
+		c.AddChild(perf);
 		UiKit.Button(_menu, "Volver", ShowMain).CallDeferred(Control.MethodName.GrabFocus);
 	}
 

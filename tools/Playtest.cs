@@ -21,6 +21,7 @@ public partial class Playtest : SceneTree
 		_scenarios["tour"] = Tour;
 		_scenarios["story"] = Story;
 		_scenarios["route"] = Route;
+		_scenarios["tutorial"] = Tutorial;
 		string[] args = OS.GetCmdlineUserArgs();
 		string name = args.Length > 0 ? args[0] : "arena";
 		_ = Run(name);
@@ -104,6 +105,37 @@ public partial class Playtest : SceneTree
 		foreach (Node n in fx.GetChildren())
 			if (n is Node3D d && d.Visible && n is not GpuParticles3D)
 				Log($"{n.Name} visible en {d.GlobalPosition} escala {d.Scale.X:0.0}");
+	}
+
+	private async Task Tutorial()
+	{
+		await Load("res://level/city.tscn");
+		await Seconds(1.6);
+		DialogueManager.Instance.Finish();
+		await Seconds(0.3);
+		_player = (Player)GetFirstNodeInGroup("player");
+		var barrel = CurrentScene.GetNode<ExplosiveBarrel>("Blocks/Taller/BarrilTutorial");
+		Log($"jugador {_player.GlobalPosition}, barril {barrel.GlobalPosition}, flujo {GameFlow.Instance.CurrentState}, puede actuar {_player.CanAct}");
+		await WalkTo(barrel.GlobalPosition + new Vector3(0, 0, 9), 6.0);
+		Log($"tras andar: {_player.GlobalPosition}");
+		await FireAt(barrel, 1.5);
+		Log($"barril vivo {IsInstanceValid(barrel) && barrel.IsAlive}");
+		Shot("tutorial_disparo");
+		await Seconds(0.6);
+		Log($"barricada: {(IsInstanceValid(CurrentScene.GetNodeOrNull("Blocks/Taller/BarricadaTutorial")) ? "sigue" : "rota")}");
+	}
+
+	/// <summary>Dispara a un objetivo reajustando la puntería: la cámara se adelanta hacia donde se
+	/// apunta y mueve el mundo bajo el ratón, así que hay que corregir como haría una persona.</summary>
+	private async Task FireAt(Node3D target, double seconds)
+	{
+		Press("fire");
+		for (double t = 0; t < seconds && IsInstanceValid(target); t += 0.05)
+		{
+			AimAt(target.GlobalPosition);
+			await Seconds(0.05);
+		}
+		Release("fire");
 	}
 
 	// --- Recorrido a pie por la malla de navegación ---
@@ -202,10 +234,7 @@ public partial class Playtest : SceneTree
 		// Tutorial: disparar al barril junto a la barricada.
 		Node3D barrel = CurrentScene.GetNode<Node3D>("Blocks/Taller/BarrilTutorial");
 		await WalkTo(barrel.GlobalPosition + new Vector3(0, 0, 9), 6.0);
-		AimAt(barrel.GlobalPosition);
-		Press("fire");
-		await Seconds(1.2);
-		Release("fire");
+		await FireAt(barrel, 1.5);
 		await Seconds(0.5);
 		await TalkThrough("tutorial_done");
 		Shot("story_01_barricada");

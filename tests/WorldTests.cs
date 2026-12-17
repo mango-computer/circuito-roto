@@ -153,6 +153,35 @@ public class WorldTests
 	}
 
 	[GodotTest]
+	public static async Task RadioZoneSpeaksOnceWithoutStoppingPlay(TestContext t)
+	{
+		GameState.Instance.NewGame();
+		Ground(t);
+		var zone = new ZoneTrigger { Radio = "chispa|Hola desde la radio", Size = new Vector3(6, 6, 6), Position = new Vector3(20, 0, 0) };
+		t.Scratch.AddChild(zone);
+		Player player = SpawnPlayer(t, Vector3.Zero);
+		int heard = 0;
+		string text = "";
+		void OnRadio(string who, string what)
+		{
+			heard++;
+			text = what;
+		}
+		Events.Bus.Radio += OnRadio;
+		await t.PhysicsFrames(3);
+		player.GlobalPosition = new Vector3(20, 0, 0);
+		await t.PhysicsFrames(4);
+		player.GlobalPosition = Vector3.Zero;
+		await t.PhysicsFrames(4);
+		player.GlobalPosition = new Vector3(20, 0, 0);
+		await t.PhysicsFrames(4);
+		Events.Bus.Radio -= OnRadio;
+		t.Equal(1, heard, "la radio habla una sola vez");
+		t.Equal("Hola desde la radio", text, "con su texto");
+		t.Equal("PlayingState", GameFlow.Instance.CurrentState, "y no detiene la partida");
+	}
+
+	[GodotTest]
 	public static async Task GolemChangesPhaseAndIsDefeated(TestContext t)
 	{
 		GameState.Instance.NewGame();

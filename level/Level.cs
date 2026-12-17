@@ -12,6 +12,7 @@ public partial class Level : Node3D
 	public override void _Ready()
 	{
 		BakeNavigationIfEmpty();
+		Settings.ApplyQuality(this);
 		var player = GetTree().GetFirstNodeInGroup("player") as Node3D;
 		Vector3 at = player?.GlobalPosition ?? Vector3.Zero;
 		GetNodeOrNull<FxDirector>("FxDirector")?.WarmUp(at);
