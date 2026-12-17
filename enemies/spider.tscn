@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://enemies/Spider.cs" id="1_script"]
+
+[node name="Spider" type="CharacterBody3D"]
+script = ExtResource("1_script")

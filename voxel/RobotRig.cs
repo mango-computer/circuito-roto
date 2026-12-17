@@ -61,7 +61,8 @@ public partial class RobotRig : Node3D
 		_geometry.Add(mi);
 	}
 
-	public override void _Process(double delta)
+	// Se anima en el paso de física para que la interpolación de física lo suavice junto al cuerpo.
+	public override void _PhysicsProcess(double delta)
 	{
 		float dt = (float)delta;
 		_idleTime += dt;
@@ -130,6 +131,18 @@ public partial class RobotRig : Node3D
 	}
 
 	public void SetGlow(float glow) => SetInstanceParam("glow", glow);
+
+	/// <summary>Silueta visible a través de los edificios: materiales con marca de plantilla y la capa de rayos X.</summary>
+	public void EnableXRay(Material overlay)
+	{
+		foreach (GeometryInstance3D g in _geometry)
+		{
+			if (g is MeshInstance3D mi)
+				for (int i = 0; i < mi.Mesh.GetSurfaceCount(); i++)
+					mi.SetSurfaceOverrideMaterial(i, VoxMesher.StencilVariant(mi.Mesh.SurfaceGetMaterial(i)));
+			g.MaterialOverlay = overlay;
+		}
+	}
 
 	private void SetInstanceParam(string name, Variant value)
 	{

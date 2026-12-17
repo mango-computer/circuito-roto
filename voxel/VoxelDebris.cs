@@ -25,6 +25,7 @@ public partial class VoxelDebris : MultiMeshInstance3D
 
 	public void Launch(RobotMeshes robot, Vector3 push, int count)
 	{
+		PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off; // Se mueve en _Process.
 		VoxModel model = robot.Model;
 		float s = robot.Def.Voxel;
 		var rng = new RandomNumberGenerator();
@@ -56,7 +57,7 @@ public partial class VoxelDebris : MultiMeshInstance3D
 				Size = s * rng.RandfRange(1.6f, 3.2f),
 			};
 			_pieces.Add(piece);
-			Multimesh.SetInstanceColor(i, model.ColorOf(v.Color));
+			Multimesh.SetInstanceColor(i, model.ColorOf(v.Color).SrgbToLinear());
 		}
 		UpdateInstances(1.0f);
 	}

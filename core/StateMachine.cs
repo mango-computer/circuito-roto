@@ -48,6 +48,7 @@ public sealed class StateMachine<T> where T : class
 	private readonly Dictionary<Type, State<T>> _states = new();
 	private readonly List<(Func<bool> When, Type To)> _globals = new();
 	private Type _queued;
+	private int _running; // > 0 mientras se ejecuta Update/Send: entonces solo se encola.
 
 	public string Name { get; }
 	public State<T> Current { get; private set; }
@@ -93,23 +94,49 @@ public sealed class StateMachine<T> where T : class
 		_queued = type; // Si se piden varios en la misma llamada gana el último.
 	}
 
+	/// <summary>Cambia ya (si la máquina no está a mitad de un Update/Send; si lo está, se encola).
+	/// Para eventos que llegan desde fuera, como la muerte.</summary>
+	public void Force<TState>() where TState : State<T>
+	{
+		Request<TState>();
+		if (_running == 0)
+			Apply();
+	}
+
 	public bool Is<TState>() where TState : State<T> => Current is TState;
 
 	public TState Get<TState>() where TState : State<T> => (TState)_states[typeof(TState)];
 
 	public void Update(double delta)
 	{
-		TimeInState += delta;
-		CheckGlobals();
-		if (_queued == null)
-			Current?.Update(delta);
+		_running++;
+		try
+		{
+			TimeInState += delta;
+			CheckGlobals();
+			if (_queued == null)
+				Current?.Update(delta);
+		}
+		finally
+		{
+			_running--;
+		}
 		Apply();
 	}
 
 	/// <summary>Entrega un evento al estado actual. Devuelve true si lo atendió.</summary>
 	public bool Send(string name, object data = null)
 	{
-		bool handled = Current != null && Current.OnEvent(name, data);
+		bool handled;
+		_running++;
+		try
+		{
+			handled = Current != null && Current.OnEvent(name, data);
+		}
+		finally
+		{
+			_running--;
+		}
 		Apply();
 		return handled;
 	}

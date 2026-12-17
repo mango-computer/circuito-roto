@@ -55,13 +55,29 @@ public static class VoxMesher
 	private static readonly Vector3[][] Corners = BuildCorners();
 
 	private static Material[] _materials;
+	private static Dictionary<Material, Material> _stencilVariants;
 
 	/// <summary>Los tres materiales compartidos por todos los robots (orden de VoxMaterialKind).</summary>
-	public static Material[] SharedMaterials => _materials ??= new Material[]
+	public static Material[] SharedMaterials => _materials ??= MakeSet("res://voxel/voxel.gdshader");
+
+	/// <summary>Variante de un material compartido que marca el búfer de plantilla (para la silueta del jugador).</summary>
+	public static Material StencilVariant(Material shared)
 	{
-		MakeMaterial(0.0f, 0.8f, 0.0f),
-		MakeMaterial(0.65f, 0.35f, 0.0f),
-		MakeMaterial(0.0f, 0.5f, 4.0f),
+		if (_stencilVariants == null)
+		{
+			_stencilVariants = new Dictionary<Material, Material>();
+			Material[] stencil = MakeSet("res://voxel/voxel_stencil.gdshader");
+			for (int i = 0; i < stencil.Length; i++)
+				_stencilVariants[SharedMaterials[i]] = stencil[i];
+		}
+		return _stencilVariants.TryGetValue(shared, out Material m) ? m : shared;
+	}
+
+	private static Material[] MakeSet(string shader) => new[]
+	{
+		MakeMaterial(shader, 0.0f, 0.8f, 0.0f),
+		MakeMaterial(shader, 0.65f, 0.35f, 0.0f),
+		MakeMaterial(shader, 0.0f, 0.5f, 4.0f),
 	};
 
 	/// <summary>
@@ -150,9 +166,9 @@ public static class VoxMesher
 		return result;
 	}
 
-	private static Material MakeMaterial(float metallic, float roughness, float emission)
+	private static Material MakeMaterial(string shader, float metallic, float roughness, float emission)
 	{
-		var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://voxel/voxel.gdshader") };
+		var mat = new ShaderMaterial { Shader = GD.Load<Shader>(shader) };
 		mat.SetShaderParameter("metallic_amount", metallic);
 		mat.SetShaderParameter("roughness_amount", roughness);
 		mat.SetShaderParameter("emission_energy", emission);

@@ -24,6 +24,7 @@ public partial class Events : Node
 	[Signal] public delegate void EnemyKilledEventHandler(Node3D enemy, string kind, Vector3 at);
 	[Signal] public delegate void ExplosionRequestedEventHandler(Vector3 at, float size, string kind);
 	[Signal] public delegate void NoiseMadeEventHandler(Vector3 at, float radius);
+	[Signal] public delegate void SparksRequestedEventHandler(Vector3 at, Vector3 normal, Color color);
 
 	// --- Sensaciones (cámara, tiempo, audio) ---
 	[Signal] public delegate void CameraShakeRequestedEventHandler(float trauma);
@@ -73,6 +74,9 @@ public partial class Events : Node
 
 	public static void Explosion(Vector3 at, float size, string kind = "ground") =>
 		Bus?.EmitSignal(SignalName.ExplosionRequested, at, size, kind);
+
+	public static void Sparks(Vector3 at, Vector3 normal, Color color) =>
+		Bus?.EmitSignal(SignalName.SparksRequested, at, normal, color);
 
 	public static void Message(string text, float seconds = 3.0f) => Bus?.EmitSignal(SignalName.MessageShown, text, seconds);
 

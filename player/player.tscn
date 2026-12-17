@@ -1,0 +1,30 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://player/Player.cs" id="1_player"]
+[ext_resource type="Script" path="res://voxel/RobotRig.cs" id="2_rig"]
+[ext_resource type="Script" path="res://player/Weapon.cs" id="3_weapon"]
+[ext_resource type="Script" path="res://player/PulseAbility.cs" id="4_pulse"]
+
+[sub_resource type="CylinderShape3D" id="Shape_body"]
+height = 4.2
+radius = 1.25
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 37
+motion_mode = 1
+script = ExtResource("1_player")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+shape = SubResource("Shape_body")
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("2_rig")
+RobotId = "trooper"
+
+[node name="Weapon" type="Node" parent="."]
+script = ExtResource("3_weapon")
+
+[node name="Pulse" type="Node" parent="."]
+script = ExtResource("4_pulse")
