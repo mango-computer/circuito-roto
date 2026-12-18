@@ -82,10 +82,43 @@ public partial class Player : CharacterBody3D, IDamageable
 
 	public override void _UnhandledInput(InputEvent e)
 	{
+		// Los toques generan eventos de ratón emulados: esos no activan el apuntado con ratón.
+		if (e is InputEventMouse mouse && mouse.Device == Godot.InputEvent.DeviceIdEmulation)
+			return;
 		if (e is InputEventMouseMotion or InputEventMouseButton)
 			_usingMouse = true;
 		else if (e is InputEventJoypadMotion m && Mathf.Abs(m.AxisValue) > 0.3f)
 			_usingMouse = false;
+	}
+
+	/// <summary>
+	/// Asistente de puntería para el stick táctil: si hay un enemigo vivo cerca de la dirección del
+	/// stick (menos de 25° y 28 m), apunta a él. Con un pulgar no se apunta con precisión de ratón.
+	/// </summary>
+	private Vector3 AssistAim(Vector3 dir)
+	{
+		Vector3 best = dir;
+		float bestScore = float.MaxValue;
+		float maxAngle = Mathf.DegToRad(25.0f);
+		foreach (Node n in GetTree().GetNodesInGroup("enemies"))
+		{
+			if (n is not Enemy e || !e.IsAlive)
+				continue;
+			Vector3 to = Enemy.Flat(e.GlobalPosition - GlobalPosition);
+			float dist = to.Length();
+			if (dist < 0.5f || dist > 28.0f)
+				continue;
+			float angle = dir.AngleTo(to / dist);
+			if (angle > maxAngle)
+				continue;
+			float score = angle * 20.0f + dist; // Prefiere lo que está en la línea del stick.
+			if (score < bestScore)
+			{
+				bestScore = score;
+				best = to / dist;
+			}
+		}
+		return best;
 	}
 
 	public override void _PhysicsProcess(double delta)
@@ -140,8 +173,10 @@ public partial class Player : CharacterBody3D, IDamageable
 			Vector3 right = new Vector3(b.X.X, 0.0f, b.X.Z).Normalized();
 			Vector3 forward = new Vector3(-b.Z.X, 0.0f, -b.Z.Z).Normalized();
 			dir = (right * stick.X - forward * stick.Y).Normalized();
+			if (InputDevice.IsTouch)
+				dir = AssistAim(dir);
 		}
-		else if (_usingMouse && cam != null)
+		else if (_usingMouse && !InputDevice.IsTouch && cam != null)
 		{
 			// Rayo del ratón contra el plano horizontal a la altura del cañón.
 			Vector2 mouse = GetViewport().GetMousePosition();
@@ -211,6 +246,8 @@ public partial class Player : CharacterBody3D, IDamageable
 		Rig.Flash(new Color(1.0f, 0.25f, 0.2f), 0.2);
 		Events.Shake(hit.Explosive ? 0.6f : 0.3f);
 		Events.Sound("player_hit", GlobalPosition);
+		if (OS.HasFeature("mobile"))
+			Input.VibrateHandheld(hit.Explosive ? 120 : 60);
 		Events.Bus.EmitSignal(Events.SignalName.DamageDealt, this, hit.Damage, hit.Point);
 		GameState.Instance.Damage(hit.Damage); // Si llega a 0 se emite PlayerDied y pasamos a Muerto.
 		if (GameState.Instance.Health > 0)

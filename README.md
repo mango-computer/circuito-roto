@@ -29,6 +29,27 @@ Consejos: los círculos rojos del suelo avisan de un impacto; los obuses y misil
 derribar a tiros; el luchador tiene escudo frontal (flanquéalo o usa el pulso); los barriles
 rojos explotan en cadena.
 
+### En Android
+
+Controles táctiles de doble stick (aparecen solos al tocar la pantalla; en el PC se pueden forzar en
+Opciones → Controles táctiles → Siempre):
+
+- **Stick izquierdo** (aparece donde apoyas el pulgar): moverse.
+- **Stick derecho**: apuntar y disparar, con asistencia hacia el enemigo más cercano en esa dirección.
+- **ESQUIVAR**, **PULSO** y **USAR** (solo cuando hay algo con lo que interactuar) a la derecha; **II** pausa.
+- Un toque en el cuadro de diálogo pasa a la siguiente línea; las opciones se eligen tocándolas.
+
+En móvil se usa el renderizador Mobile, el modo rendimiento viene activado y el teléfono vibra al
+recibir daño. Para generar el APK hacen falta las plantillas de exportación de Godot 4.8 .NET
+(Editor → Gestionar plantillas de exportación → Descargar e instalar). Después:
+
+```bash
+mkdir -p build/android && ~/godot/godot.sh --headless --path . --export-debug "Android" build/android/CircuitoRoto.apk
+```
+
+El preset `Android` exporta arm64-v8a (teléfonos) y x86_64 (emulador), con el keystore de
+depuración configurado en el editor. Para la tienda hace falta un keystore de publicación.
+
 ## Qué hay en la demo
 
 - **Ciudad** generada con el Downtown City MegaKit: Taller (tutorial), Mercado, Oficinas,

@@ -68,6 +68,7 @@ public partial class Hud : CanvasLayer
 		bus.DamageDealt += OnDamage;
 		bus.Radio += OnRadio;
 		GameFlow.Instance.FlowChanged += OnFlow;
+		InputDevice.Changed += OnDevice;
 		GameState gs = GameState.Instance;
 		OnHealth(gs.Health, gs.MaxHealth);
 		OnScrap(gs.Scrap);
@@ -96,6 +97,7 @@ public partial class Hud : CanvasLayer
 		bus.DamageDealt -= OnDamage;
 		bus.Radio -= OnRadio;
 		GameFlow.Instance.FlowChanged -= OnFlow;
+		InputDevice.Changed -= OnDevice;
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 	}
 
@@ -270,7 +272,7 @@ public partial class Hud : CanvasLayer
 	private void OnPulse(float charge)
 	{
 		_pulse.Value = charge;
-		_pulseText.Text = charge >= 1.0f ? "LISTO [clic der.]" : "";
+		_pulseText.Text = charge >= 1.0f ? $"LISTO {InputDevice.PulseLabel}" : "";
 		SetFill(_pulse, charge >= 1.0f ? Cyan : new Color(0.25f, 0.45f, 0.55f));
 	}
 
@@ -302,7 +304,20 @@ public partial class Hud : CanvasLayer
 		_messageTween.TweenProperty(_message, "modulate:a", 0.0f, 0.5);
 	}
 
-	private void OnPrompt(string text) => _prompt.Text = text != "" ? $"[E]  {text}" : "";
+	private string _promptText = "";
+
+	private void OnPrompt(string text)
+	{
+		_promptText = text;
+		_prompt.Text = text != "" ? $"{InputDevice.InteractLabel}  {text}" : "";
+	}
+
+	private void OnDevice(InputKind kind)
+	{
+		OnPrompt(_promptText);
+		OnPulse((float)_pulse.Value);
+		_crosshair.Visible = kind != InputKind.Touch && GameFlow.Instance.CanPlayerAct;
+	}
 
 	private void OnZone(string zone)
 	{
@@ -370,7 +385,7 @@ public partial class Hud : CanvasLayer
 	{
 		bool playing = state == "PlayingState";
 		_root.Visible = state != "TitleState" && state != "VictoryState";
-		_crosshair.Visible = playing;
+		_crosshair.Visible = playing && !InputDevice.IsTouch;
 		Input.MouseMode = playing ? Input.MouseModeEnum.Hidden : Input.MouseModeEnum.Visible;
 	}
 

@@ -7,3 +7,5 @@ obj/
 *.user
 # Capturas de pruebas
 shots/
+# Exportaciones
+build/

@@ -30,6 +30,7 @@ public partial class Playtest : SceneTree
 		_scenarios["boss"] = BossShots;
 		_scenarios["dialogue"] = DialogueShot;
 		_scenarios["about"] = AboutShot;
+		_scenarios["touch"] = TouchFlow;
 		string[] args = OS.GetCmdlineUserArgs();
 		string name = args.Length > 0 ? args[0] : "arena";
 		_ = Run(name);
@@ -358,6 +359,55 @@ public partial class Playtest : SceneTree
 				texts.Add(l.Text.Split('\n')[0]);
 		Log($"textos visibles: {string.Join(" | ", texts)}");
 	}
+
+	/// <summary>Controles táctiles con toques simulados: dos dedos a la vez (mover y apuntar) y botones.</summary>
+	private async Task TouchFlow()
+	{
+		InputDevice.Force(InputKind.Touch);
+		GameState.Instance.NewGame();
+		await Load("res://level/city.tscn");
+		await Seconds(1.6);
+		DialogueManager.Instance.Finish();
+		await Seconds(0.5);
+		_player = (Player)GetFirstNodeInGroup("player");
+		var touch = CurrentScene.GetNode<TouchControls>("TouchControls");
+		Log($"controles táctiles visibles: {touch.Visible}");
+		Shot("tactil_reposo");
+		Vector2 size = Root.GetVisibleRect().Size;
+		// Dedo 0: stick izquierdo, se apoya y arrastra hacia arriba a la derecha.
+		Vector2 leftStart = new(size.X * 0.15f, size.Y * 0.75f);
+		Touch(0, leftStart, true);
+		await Frame();
+		Drag(0, leftStart + new Vector2(70, -60));
+		// Dedo 1: stick derecho, a la vez, hacia la izquierda.
+		Vector2 rightStart = new(size.X * 0.80f, size.Y * 0.82f);
+		Touch(1, rightStart, true);
+		await Frame();
+		Drag(1, rightStart + new Vector2(-80, -20));
+		Vector3 before = _player.GlobalPosition;
+		await Seconds(0.8);
+		Log($"dos dedos: se mueve {(_player.GlobalPosition - before).Length():0.0} m, arma {_player.Weapon.Machine.CurrentName}, calor {_player.Weapon.Heat:0}, apunta {_player.AimDirection}");
+		Shot("tactil_dos_dedos");
+		// Dedo 2: botón de esquivar sin soltar los sticks.
+		var dash = touch.FindChildren("*", "TouchScreenButton", true, false)[0] as TouchScreenButton;
+		Vector2 dashCenter = dash.GetGlobalTransform() * (((CircleShape2D)dash.Shape).Radius / 1.15f * Vector2.One);
+		Touch(2, dashCenter, true);
+		await Seconds(0.05);
+		Log($"botón esquivar ({dash.Action}) pulsado: estado {_player.Machine.CurrentName}");
+		Touch(2, dashCenter, false);
+		Touch(0, leftStart + new Vector2(70, -60), false);
+		Touch(1, rightStart + new Vector2(-80, -20), false);
+		await Seconds(0.3);
+		Log($"al soltar: fuego {Input.IsActionPressed("fire")}, mover {Input.GetVector("move_left", "move_right", "move_up", "move_down")}");
+		// Un toque en el cuadro de diálogo lo hace avanzar (ratón emulado desde el toque).
+		Log($"prompt del HUD con táctil: {InputDevice.InteractLabel}");
+	}
+
+	private static void Touch(int index, Vector2 at, bool pressed) =>
+		Input.ParseInputEvent(new InputEventScreenTouch { Index = index, Position = at, Pressed = pressed });
+
+	private static void Drag(int index, Vector2 at) =>
+		Input.ParseInputEvent(new InputEventScreenDrag { Index = index, Position = at, Relative = Vector2.Zero });
 
 	// --- Recorrido a pie por la malla de navegación ---
 

@@ -225,6 +225,42 @@ public class WorldTests
 		t.Equal(true, (bool)fx.GetChild(0).Get("one_shot"), "las explosiones del grupo son de un solo uso");
 	}
 
+	// Sin ventana, Input.ParseInputEvent no llega a la interfaz: los toques se entregan al viewport.
+	private static void Push(TestContext t, InputEvent e) => t.Tree.Root.PushInput(e);
+
+	/// <summary>Los sticks táctiles pulsan las acciones de movimiento y disparo (dos dedos a la vez).</summary>
+	[GodotTest]
+	public static async Task TouchSticksDriveActions(TestContext t)
+	{
+		InputDevice.Force(InputKind.Touch);
+		// Sin ventana la vista raíz mide 64x64: se le da un tamaño de pantalla para colocar los sticks.
+		Vector2I oldSize = t.Tree.Root.Size;
+		t.Tree.Root.Size = new Vector2I(1280, 720);
+		var touch = new TouchControls();
+		t.Scratch.AddChild(touch);
+		await t.ProcessFrames(2);
+		t.Check(touch.Visible, "en modo táctil y jugando se ven los controles");
+		Vector2 size = t.Tree.Root.GetVisibleRect().Size;
+		Vector2 a = new(size.X * 0.15f, size.Y * 0.75f), b = new(size.X * 0.8f, size.Y * 0.82f);
+		Push(t, new InputEventScreenTouch { Index = 0, Position = a, Pressed = true });
+		Push(t, new InputEventScreenTouch { Index = 1, Position = b, Pressed = true });
+		await t.ProcessFrames(1);
+		Push(t, new InputEventScreenDrag { Index = 0, Position = a + new Vector2(80, 0) });
+		Push(t, new InputEventScreenDrag { Index = 1, Position = b + new Vector2(0, -80) });
+		await t.ProcessFrames(3);
+		t.Check(Input.GetVector("move_left", "move_right", "move_up", "move_down").X > 0.5f, "el dedo 0 mueve a la derecha");
+		t.Check(Input.GetVector("aim_left", "aim_right", "aim_up", "aim_down").Y < -0.5f, "el dedo 1 apunta hacia arriba");
+		t.Check(Input.IsActionPressed("fire"), "apuntar con el stick derecho dispara");
+		Push(t, new InputEventScreenTouch { Index = 0, Position = a, Pressed = false });
+		Push(t, new InputEventScreenTouch { Index = 1, Position = b, Pressed = false });
+		await t.ProcessFrames(3);
+		t.Check(!Input.IsActionPressed("fire") && Input.GetVector("move_left", "move_right", "move_up", "move_down") == Vector2.Zero, "al soltar se suelta todo");
+		InputDevice.Force(InputKind.KeyboardMouse);
+		await t.ProcessFrames(1);
+		t.Check(!touch.Visible, "con teclado y ratón se ocultan (modo automático)");
+		t.Tree.Root.Size = oldSize;
+	}
+
 	[GodotTest]
 	public static async Task GolemChangesPhaseAndIsDefeated(TestContext t)
 	{

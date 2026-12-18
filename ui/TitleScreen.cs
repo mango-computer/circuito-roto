@@ -177,6 +177,16 @@ public partial class TitleScreen : Node3D
 		var perf = new CheckButton { Text = "Modo rendimiento (sin SSAO ni antialiasing)", ButtonPressed = Settings.Performance };
 		perf.Toggled += Settings.SetPerformance;
 		c.AddChild(perf);
+		var touchRow = new HBoxContainer();
+		touchRow.AddChild(new Label { Text = "Controles táctiles", CustomMinimumSize = new Vector2(170, 0) });
+		var touch = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+		touch.AddItem("Automático");
+		touch.AddItem("Siempre");
+		touch.AddItem("Nunca");
+		touch.Selected = Settings.TouchMode;
+		touch.ItemSelected += i => Settings.SetTouchMode((int)i);
+		touchRow.AddChild(touch);
+		c.AddChild(touchRow);
 		UiKit.Button(_menu, "Volver", ShowMain).CallDeferred(Control.MethodName.GrabFocus);
 	}
 

@@ -8,3 +8,4 @@ For any game-development task, load the `router` skill first and follow the skil
 - Pruebas: `~/godot/godot.sh --headless --path . --script res://tests/GodotTestRunner.cs` (skill `godot-csharp-headless-testing`).
 - La ciudad se genera con `~/godot/godot.sh --headless --path . --script res://tools/CityBuilder.cs`; regenerarla sobrescribe `level/city.tscn`.
 - Con el editor abierto, cambia `project.godot` (autoloads, ajustes) a través del MCP `godot-ai`: el editor reescribe el archivo y pisaría los cambios hechos a mano.
+- Android: preset "Android" en `export_presets.cfg` (incluye `*.vox` y `*.json`, que no son recursos). Exportar necesita las plantillas 4.8.stable.mono y `Circuito Roto.sln`. Sin ventana la vista raíz mide 64x64: las pruebas de toques fijan `Root.Size` y entregan los eventos con `PushInput`.

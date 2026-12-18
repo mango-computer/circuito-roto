@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bbhai4i27msnn"]
 
-[ext_resource type="Script" path="res://ui/TitleScreen.cs" id="1_title"]
+[ext_resource type="Script" uid="uid://dwvjjxixgq064" path="res://ui/TitleScreen.cs" id="1_title"]
 
-[node name="TitleScreen" type="Node3D"]
+[node name="TitleScreen" type="Node3D" unique_id=1092382072]
 script = ExtResource("1_title")

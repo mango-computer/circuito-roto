@@ -1,0 +1,19 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio 2012
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Circuito Roto", "Circuito Roto.csproj", "{B887D694-D49C-4C3B-867E-1CBC1A97E8EF}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+	Debug|Any CPU = Debug|Any CPU
+	ExportDebug|Any CPU = ExportDebug|Any CPU
+	ExportRelease|Any CPU = ExportRelease|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B887D694-D49C-4C3B-867E-1CBC1A97E8EF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B887D694-D49C-4C3B-867E-1CBC1A97E8EF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B887D694-D49C-4C3B-867E-1CBC1A97E8EF}.ExportDebug|Any CPU.ActiveCfg = ExportDebug|Any CPU
+		{B887D694-D49C-4C3B-867E-1CBC1A97E8EF}.ExportDebug|Any CPU.Build.0 = ExportDebug|Any CPU
+		{B887D694-D49C-4C3B-867E-1CBC1A97E8EF}.ExportRelease|Any CPU.ActiveCfg = ExportRelease|Any CPU
+		{B887D694-D49C-4C3B-867E-1CBC1A97E8EF}.ExportRelease|Any CPU.Build.0 = ExportRelease|Any CPU
+	EndGlobalSection
+EndGlobal

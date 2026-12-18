@@ -12,7 +12,9 @@ public static class UiKit
 		"Esquivar: Espacio / Mayús / A (eres invulnerable un instante)\n" +
 		"Pulso EMP: clic derecho / Q / gatillo izquierdo (aturde y destruye proyectiles)\n" +
 		"Interactuar: E / Y      Pausa: Esc / P / Start\n" +
-		"F3: ver el estado de la IA de cada robot\n\n" +
+		"F3: ver el estado de la IA de cada robot\n" +
+		"Móvil: stick izquierdo para moverse, stick derecho para apuntar y disparar,\n" +
+		"botones ESQUIVAR, PULSO y USAR a la derecha; II para pausar\n\n" +
 		"Los obuses y misiles se pueden derribar a tiros.\nLos círculos rojos en el suelo avisan de un impacto.";
 
 	private static Theme _theme;

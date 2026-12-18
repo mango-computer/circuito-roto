@@ -8,8 +8,10 @@ public static class Settings
 	public static float MusicVolume { get; private set; } = 0.7f;
 	public static float SfxVolume { get; private set; } = 0.8f;
 	public static bool Fullscreen { get; private set; }
-	/// <summary>Modo rendimiento: sin SSAO ni antialiasing y sombras más cortas.</summary>
-	public static bool Performance { get; private set; }
+	/// <summary>Modo rendimiento: sin SSAO ni antialiasing y sombras más cortas. Activado de serie en móvil.</summary>
+	public static bool Performance { get; private set; } = OS.HasFeature("mobile");
+	/// <summary>Controles táctiles: 0 automático (si se toca la pantalla), 1 siempre, 2 nunca.</summary>
+	public static int TouchMode { get; private set; }
 
 	public static void Load()
 	{
@@ -20,6 +22,7 @@ public static class Settings
 			SfxVolume = (float)cfg.GetValue("audio", "sfx", SfxVolume);
 			Fullscreen = (bool)cfg.GetValue("video", "fullscreen", Fullscreen);
 			Performance = (bool)cfg.GetValue("video", "performance", Performance);
+			TouchMode = (int)cfg.GetValue("input", "touch_mode", TouchMode);
 		}
 		Apply();
 	}
@@ -29,6 +32,14 @@ public static class Settings
 	public static void SetSfx(float v) { SfxVolume = v; Apply(); Save(); }
 
 	public static void SetFullscreen(bool v) { Fullscreen = v; Apply(); Save(); }
+
+	public static void SetTouchMode(int mode)
+	{
+		TouchMode = Mathf.Clamp(mode, 0, 2);
+		Save();
+		if (Engine.GetMainLoop() is SceneTree tree)
+			tree.CallGroup("touch_controls", TouchControls.MethodName.Refresh);
+	}
 
 	public static void SetPerformance(bool v)
 	{
@@ -42,8 +53,9 @@ public static class Settings
 	public static void ApplyQuality(Node scene)
 	{
 		scene.GetViewport().Msaa3D = Performance ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa2X;
+		bool forwardPlus = RenderingServer.GetCurrentRenderingMethod() == "forward_plus";
 		if (scene.GetNodeOrNull<WorldEnvironment>("WorldEnvironment")?.Environment is Environment env)
-			env.SsaoEnabled = !Performance;
+			env.SsaoEnabled = !Performance && forwardPlus;
 		if (scene.GetNodeOrNull<DirectionalLight3D>("Sun") is DirectionalLight3D sun)
 			sun.DirectionalShadowMaxDistance = Performance ? 100.0f : 140.0f;
 	}
@@ -64,6 +76,7 @@ public static class Settings
 		cfg.SetValue("audio", "sfx", SfxVolume);
 		cfg.SetValue("video", "fullscreen", Fullscreen);
 		cfg.SetValue("video", "performance", Performance);
+		cfg.SetValue("input", "touch_mode", TouchMode);
 		cfg.Save(Path);
 	}
 }

@@ -60,6 +60,8 @@ public partial class GameFlow : Node
 
 	public override void _Process(double delta) => Machine.Update(delta);
 
+	public override void _Input(InputEvent e) => InputDevice.Observe(e);
+
 	public override void _UnhandledInput(InputEvent e)
 	{
 		if (e.IsActionPressed("pause") && Machine.Send("pause_pressed"))

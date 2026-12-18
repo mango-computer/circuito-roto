@@ -171,7 +171,8 @@ public partial class CityBuilder : SceneTree
 			FogDepthEnd = 260.0f,
 			FogLightColor = new Color(0.62f, 0.5f, 0.52f),
 			FogSkyAffect = 0.0f,
-			SsaoEnabled = true,
+			// El SSAO lo enciende Settings.ApplyQuality solo en Forward+ con calidad alta (Mobile no lo tiene).
+			SsaoEnabled = false,
 			SsaoIntensity = 1.6f,
 		};
 		Add(_root, new WorldEnvironment { Name = "WorldEnvironment", Environment = env });
@@ -633,6 +634,7 @@ public partial class CityBuilder : SceneTree
 		Add(_root, new AudioDirector { Name = "AudioDirector" });
 		Add(_root, new StoryDirector { Name = "StoryDirector" });
 		Add(_root, new Hud { Name = "Hud" });
+		Add(_root, new TouchControls { Name = "TouchControls" });
 		if (ResourceLoader.Exists("res://ui/menus.tscn"))
 		{
 			var menus = Scene("res://ui/menus.tscn").Instantiate<Node>(PackedScene.GenEditState.Instance);
