@@ -60,6 +60,7 @@ public partial class GameState : Node
 		Kills = 0;
 		PlayTime = 0.0;
 		HasCheckpoint = false;
+		ResumeAtCheckpoint = false;
 		EndingId = "";
 		LoadStoryDefaults();
 	}

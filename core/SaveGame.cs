@@ -23,7 +23,10 @@ public sealed class SaveData
 public static class SaveGame
 {
 	public const int CurrentVersion = 1;
-	public const string Path = "user://autosave.json";
+	public const string DefaultPath = "user://autosave.json";
+
+	/// <summary>Archivo del autoguardado. Las herramientas (bot de pruebas) usan otro para no pisar el del jugador.</summary>
+	public static string Path { get; set; } = DefaultPath;
 
 	public static bool Exists() => FileAccess.FileExists(Path) || FileAccess.FileExists(Path + ".bak");
 
@@ -65,8 +68,9 @@ public static class SaveGame
 	}
 
 	/// <summary>Lee el guardado (o su copia .bak). Null si no hay nada válido o es de una versión más nueva.</summary>
-	public static SaveData Load(string path = Path)
+	public static SaveData Load(string path = null)
 	{
+		path ??= Path;
 		foreach (string p in new[] { path, path + ".bak" })
 		{
 			if (!FileAccess.FileExists(p))

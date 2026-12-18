@@ -95,6 +95,9 @@ public partial class GameFlow : Node
 	{
 		if (!Machine.Is<PlayingState>() && !Machine.Is<DialogueState>())
 			return;
+		// Solo en la partida de verdad: las pruebas montan la ciudad sin escena actual y no deben guardar.
+		if (GetTree().CurrentScene?.SceneFilePath != LevelScene)
+			return;
 		Error err = SaveGame.Save(GameState.Instance);
 		if (err != Error.Ok)
 			Events.Message($"No se pudo guardar la partida ({err})", 3.0f);

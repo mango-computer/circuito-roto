@@ -53,6 +53,8 @@ public partial class DialogueBox : CanvasLayer
 		bottom.OffsetRight = -40;
 		bottom.OffsetTop = -250;
 		bottom.OffsetBottom = -30;
+		// Con muchas opciones el cuadro crece hacia arriba en vez de salirse por abajo.
+		bottom.GrowVertical = Control.GrowDirection.Begin;
 		bottom.AddThemeConstantOverride("separation", 16);
 		_root.AddChild(bottom);
 

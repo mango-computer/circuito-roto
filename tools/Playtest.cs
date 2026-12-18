@@ -16,6 +16,7 @@ public partial class Playtest : SceneTree
 
 	public override void _Initialize()
 	{
+		SaveGame.Path = "user://playtest_autosave.json"; // El bot no toca el guardado del jugador.
 		_scenarios["arena"] = Arena;
 		_scenarios["fx"] = Fx;
 		_scenarios["combat"] = CombatBot;
@@ -27,6 +28,7 @@ public partial class Playtest : SceneTree
 		_scenarios["endings"] = Endings;
 		_scenarios["perf"] = Perf;
 		_scenarios["boss"] = BossShots;
+		_scenarios["dialogue"] = DialogueShot;
 		string[] args = OS.GetCmdlineUserArgs();
 		string name = args.Length > 0 ? args[0] : "arena";
 		_ = Run(name);
@@ -282,6 +284,25 @@ public partial class Playtest : SceneTree
 			}
 		}
 		Log($"jefe {golem.Machine.CurrentName} en {t:0} s, vida jugador {GameState.Instance.Health}, ataques vistos: {string.Join(", ", seen)}");
+	}
+
+	/// <summary>El cuadro de diálogo con varias opciones, a 1280x720.</summary>
+	private async Task DialogueShot()
+	{
+		GameState.Instance.NewGame();
+		await Load("res://level/city.tscn");
+		DialogueManager dm = DialogueManager.Instance;
+		for (int i = 0; i < 40 && !dm.Active; i++)
+			await Seconds(0.1);
+		for (int i = 0; i < 20 && !dm.Box.ChoicesVisible; i++)
+		{
+			Accept();
+			await Seconds(0.3);
+		}
+		await Seconds(0.3);
+		Shot("dialogo_opciones");
+		Rect2 rect = dm.Box.ChoicesBox.GetGlobalRect();
+		Log($"opciones: {dm.Box.ChoicesBox.GetChildCount()}, borde inferior {rect.End.Y:0} de {Root.GetVisibleRect().Size.Y:0}");
 	}
 
 	// --- Recorrido a pie por la malla de navegación ---

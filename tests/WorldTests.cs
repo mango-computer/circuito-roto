@@ -61,6 +61,7 @@ public class WorldTests
 		string fired = "";
 		void OnTrigger(string c) => fired += c + ";";
 		Events.Bus.TriggerFired += OnTrigger;
+		ulong saveBefore = FileAccess.FileExists(SaveGame.DefaultPath) ? FileAccess.GetModifiedTime(SaveGame.DefaultPath) : 0;
 		var relay = new Relay { RelayId = "prueba", UploadTime = 0.6f, Waves = "0:recon*1", Radius = 8 };
 		t.Scratch.AddChild(relay);
 		Player player = SpawnPlayer(t, new Vector3(30, 0, 0));
@@ -76,6 +77,8 @@ public class WorldTests
 		t.Check(relay.Machine.CurrentName.Contains("Online"), "termina en línea con el jugador dentro");
 		t.Check(GameState.Instance.IsRelayOnline("prueba"), "GameState lo registra");
 		t.Check(fired.Contains("relay_prueba"), "dispara su canal");
+		ulong saveAfter = FileAccess.FileExists(SaveGame.DefaultPath) ? FileAccess.GetModifiedTime(SaveGame.DefaultPath) : 0;
+		t.Equal(saveBefore, saveAfter, "las pruebas no escriben el autoguardado del jugador");
 		await t.ProcessFrames(3);
 		t.Check(t.Tree.GetNodesInGroup("squad_relay_prueba").Cast<Node>().All(n => n is Enemy e && !e.IsAlive || n.IsQueuedForDeletion()), "el pulso final destruye su oleada");
 	}
