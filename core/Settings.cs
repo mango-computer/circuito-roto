@@ -52,7 +52,13 @@ public static class Settings
 	/// <summary>Aplica la calidad a una escena (la llama el nivel al cargar y el menú al cambiarla).</summary>
 	public static void ApplyQuality(Node scene)
 	{
-		scene.GetViewport().Msaa3D = Performance ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa2X;
+		Viewport vp = scene.GetViewport();
+		vp.Msaa3D = Performance ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa2X;
+		// En móvil el 3D se dibuja al 70 % y se reescala con FSR: las pantallas tienen muchos píxeles
+		// (2856x1280 en un Pixel 9 Pro) y la interfaz sigue a resolución completa.
+		bool mobile = OS.HasFeature("mobile");
+		vp.Scaling3DMode = mobile ? Viewport.Scaling3DModeEnum.Fsr : Viewport.Scaling3DModeEnum.Bilinear;
+		vp.Scaling3DScale = mobile ? 0.7f : 1.0f;
 		bool forwardPlus = RenderingServer.GetCurrentRenderingMethod() == "forward_plus";
 		if (scene.GetNodeOrNull<WorldEnvironment>("WorldEnvironment")?.Environment is Environment env)
 			env.SsaoEnabled = !Performance && forwardPlus;
@@ -65,7 +71,9 @@ public static class Settings
 		AudioDirector.EnsureBuses();
 		AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Music"), Mathf.LinearToDb(Mathf.Max(MusicVolume, 0.0001f)));
 		AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("SFX"), Mathf.LinearToDb(Mathf.Max(SfxVolume, 0.0001f)));
-		if (DisplayServer.GetName() != "headless")
+		// En móvil la ventana la gestiona el modo inmersivo de la exportación: cambiarla aquí
+		// volvería a mostrar las barras del sistema.
+		if (DisplayServer.GetName() != "headless" && !OS.HasFeature("mobile"))
 			DisplayServer.WindowSetMode(Fullscreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
 	}
 

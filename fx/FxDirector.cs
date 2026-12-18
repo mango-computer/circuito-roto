@@ -66,15 +66,15 @@ public partial class FxDirector : Node3D
 	public void WarmUp(Vector3 at)
 	{
 		Vector3 hidden = new(at.X, -12.0f, at.Z);
+		// Una de cada tipo basta para compilar sus shaders; todas a la vez son un pico de GPU
+		// que en móvil se nota justo al empezar el nivel.
 		foreach ((string kind, List<Node3D> pool) in _pools)
 		{
-			foreach (Node3D fx in pool)
-			{
-				fx.Visible = true;
-				fx.GlobalPosition = hidden;
-				fx.Scale = Vector3.One * 0.3f;
-				fx.Call("play");
-			}
+			Node3D fx = pool[0];
+			fx.Visible = true;
+			fx.GlobalPosition = hidden;
+			fx.Scale = Vector3.One * 0.3f;
+			fx.Call("play");
 		}
 		foreach (GpuParticles3D s in _sparks)
 		{

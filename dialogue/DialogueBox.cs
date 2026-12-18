@@ -64,7 +64,15 @@ public partial class DialogueBox : CanvasLayer
 		bottom.AddChild(_portraitFrame);
 		var container = new SubViewportContainer { Stretch = true, CustomMinimumSize = new Vector2(212, 212) };
 		_portraitFrame.AddChild(container);
-		_portraitViewport = new SubViewport { OwnWorld3D = true, TransparentBg = true, Size = new Vector2I(256, 256), Msaa3D = Viewport.Msaa.Msaa2X };
+		// En móvil sin MSAA: en el Vulkan del emulador de Android la vista con MSAA no llega a crear
+		// sus búferes y el renderizador Mobile aborta al abrir el primer diálogo.
+		_portraitViewport = new SubViewport
+		{
+			OwnWorld3D = true,
+			TransparentBg = true,
+			Size = new Vector2I(256, 256),
+			Msaa3D = OS.HasFeature("mobile") ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa2X,
+		};
 		container.AddChild(_portraitViewport);
 		_portraitStage = new Node3D();
 		_portraitViewport.AddChild(_portraitStage);

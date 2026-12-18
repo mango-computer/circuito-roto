@@ -171,7 +171,7 @@ public partial class TitleScreen : Node3D
 		panel.AddChild(c);
 		UiKit.Slider(c, "Música", Settings.MusicVolume, Settings.SetMusic);
 		UiKit.Slider(c, "Efectos", Settings.SfxVolume, Settings.SetSfx);
-		var full = new CheckButton { Text = "Pantalla completa", ButtonPressed = Settings.Fullscreen };
+		var full = new CheckButton { Text = "Pantalla completa", ButtonPressed = Settings.Fullscreen, Visible = !OS.HasFeature("mobile") };
 		full.Toggled += Settings.SetFullscreen;
 		c.AddChild(full);
 		var perf = new CheckButton { Text = "Modo rendimiento (sin SSAO ni antialiasing)", ButtonPressed = Settings.Performance };
