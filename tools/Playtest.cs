@@ -108,10 +108,20 @@ public partial class Playtest : SceneTree
 			await Seconds(0.25);
 			Shot($"fx_{i}");
 		}
+		await Seconds(5.0);
+		Shot("fx_despues");
 		var fx = CurrentScene.GetNode<Node3D>("FxDirector");
-		foreach (Node n in fx.GetChildren())
-			if (n is Node3D d && d.Visible && n is not GpuParticles3D)
-				Log($"{n.Name} visible en {d.GlobalPosition} escala {d.Scale.X:0.0}");
+		int playing = 0;
+		foreach (Node n in fx.FindChildren("*", "AnimationPlayer", true, false))
+		{
+			var ap = (AnimationPlayer)n;
+			if (!ap.IsPlaying())
+				continue;
+			playing++;
+			Animation anim = ap.GetAnimation(ap.CurrentAnimation);
+			Log($"  sigue {ap.GetParent().Name} '{ap.CurrentAnimation}' {ap.CurrentAnimationPosition:0.0}/{anim?.Length:0.0} bucle {anim?.LoopMode} en {((Node3D)ap.GetParent()).GlobalPosition}");
+		}
+		Log($"explosiones sonando 5 s después: {playing}");
 	}
 
 	private async Task Tutorial()

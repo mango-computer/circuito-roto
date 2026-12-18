@@ -31,6 +31,13 @@ public partial class FxDirector : Node3D
 			for (int i = 0; i < pool; i++)
 			{
 				var fx = scene.Instantiate<Node3D>();
+				// Las escenas del pack traen autoplay activado y one_shot desactivado: cada explosión
+				// se repetiría en bucle donde estalló. Aquí suenan una vez y solo cuando se piden.
+				fx.Set("one_shot", true);
+				fx.Set("autoplay", false);
+				// Y su animación "main" viene marcada en bucle: sin esto nunca termina.
+				if (fx.GetNodeOrNull<AnimationPlayer>("AnimationPlayer") is AnimationPlayer ap && ap.HasAnimation("main"))
+					ap.GetAnimation("main").LoopMode = Animation.LoopModeEnum.None;
 				fx.Visible = false;
 				AddChild(fx);
 				list.Add(fx);

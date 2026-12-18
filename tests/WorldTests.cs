@@ -203,6 +203,28 @@ public class WorldTests
 		DialogueManager.Instance.Finish();
 	}
 
+	/// <summary>Una explosión suena una vez y se apaga (el pack las traía en bucle).</summary>
+	[GodotTest]
+	public static async Task ExplosionsPlayOnceAndStop(TestContext t)
+	{
+		var fx = new FxDirector();
+		t.Scratch.AddChild(fx);
+		await t.ProcessFrames(2);
+		Events.Explosion(new Vector3(5, 0, 5), 1.0f, "ground");
+		await t.Seconds(0.3);
+		bool anyPlaying = false;
+		foreach (Node n in fx.FindChildren("*", "AnimationPlayer", true, false))
+			anyPlaying |= ((AnimationPlayer)n).IsPlaying();
+		t.Check(anyPlaying, "la explosión se está reproduciendo");
+		await t.Seconds(4.0);
+		int playing = 0;
+		foreach (Node n in fx.FindChildren("*", "AnimationPlayer", true, false))
+			if (((AnimationPlayer)n).IsPlaying())
+				playing++;
+		t.Equal(0, playing, "a los 4 s ninguna explosión del grupo sigue sonando");
+		t.Equal(true, (bool)fx.GetChild(0).Get("one_shot"), "las explosiones del grupo son de un solo uso");
+	}
+
 	[GodotTest]
 	public static async Task GolemChangesPhaseAndIsDefeated(TestContext t)
 	{
