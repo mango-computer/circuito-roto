@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 /// <summary>
@@ -51,9 +52,6 @@ public static class VoxMesher
 		Vector3I.Right, Vector3I.Left, Vector3I.Up, Vector3I.Down, Vector3I.Back, Vector3I.Forward,
 	};
 
-	// Esquinas de cada cara en el cubo unidad, ya ordenadas para que Godot las vea de frente.
-	private static readonly Vector3[][] Corners = BuildCorners();
-
 	private static Material[] _materials;
 	private static Dictionary<Material, Material> _stencilVariants;
 
@@ -104,23 +102,18 @@ public static class VoxMesher
 			indices[k] = new List<int>();
 		}
 
-		foreach ((Vector3I cell, Voxel v) in cells)
+		foreach ((Vector3[] quad, Vector3I normal, byte paletteIndex) in GreedyFaces(cells))
 		{
-			int k = (int)model.Materials[v.Color];
-			Color color = model.ColorOf(v.Color).SrgbToLinear();
-			for (int f = 0; f < 6; f++)
+			int k = (int)model.Materials[paletteIndex];
+			Color color = model.ColorOf(paletteIndex).SrgbToLinear();
+			int start = verts[k].Count;
+			foreach (Vector3 corner in quad)
 			{
-				if (cells.ContainsKey(cell + Normals[f]))
-					continue;
-				int start = verts[k].Count;
-				foreach (Vector3 corner in Corners[f])
-				{
-					verts[k].Add((new Vector3(cell.X, cell.Y, cell.Z) + corner - origin) * voxelSize);
-					norms[k].Add(Normals[f]);
-					colors[k].Add(color);
-				}
-				indices[k].AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
+				verts[k].Add((corner - origin) * voxelSize);
+				norms[k].Add(normal);
+				colors[k].Add(color);
 			}
+			indices[k].AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
 		}
 
 		var mesh = new ArrayMesh();
@@ -140,30 +133,89 @@ public static class VoxMesher
 		return mesh;
 	}
 
-	private static Vector3[][] BuildCorners()
+	/// <summary>
+	/// Caras visibles fusionadas en rectángulos ("greedy meshing"): en cada capa de cada dirección, las
+	/// caras vecinas del mismo color se unen en un solo cuadrilátero. Mismo aspecto (el color es plano
+	/// por cara) con muchos menos triángulos, que es lo que más cuesta en las GPU de móvil.
+	/// </summary>
+	public static IEnumerable<(Vector3[] Quad, Vector3I Normal, byte Color)> GreedyFaces(Dictionary<Vector3I, Voxel> cells)
 	{
-		var result = new Vector3[6][];
+		if (cells.Count == 0)
+			yield break;
+		Vector3I min = cells.Keys.First(), max = min;
+		foreach (Vector3I c in cells.Keys)
+		{
+			min = new Vector3I(Math.Min(min.X, c.X), Math.Min(min.Y, c.Y), Math.Min(min.Z, c.Z));
+			max = new Vector3I(Math.Max(max.X, c.X), Math.Max(max.Y, c.Y), Math.Max(max.Z, c.Z));
+		}
 		for (int f = 0; f < 6; f++)
 		{
-			Vector3 n = Normals[f];
-			// Dos ejes del plano de la cara y el lado del cubo donde está.
-			Vector3 u = Mathf.Abs(n.X) > 0 ? Vector3.Up : Vector3.Right;
-			Vector3 w = n.Cross(u);
-			Vector3 center = new Vector3(0.5f, 0.5f, 0.5f) + n * 0.5f;
-			Vector3[] quad =
+			Vector3I n = Normals[f];
+			int d = n.X != 0 ? 0 : n.Y != 0 ? 1 : 2; // Eje de la normal.
+			int u = (d + 1) % 3, w = (d + 2) % 3;    // Ejes del plano de la cara.
+			int sizeU = max[u] - min[u] + 1, sizeW = max[w] - min[w] + 1;
+			var mask = new int[sizeU, sizeW]; // Índice de paleta + 1 de cada cara visible; 0 = sin cara.
+			for (int layer = min[d]; layer <= max[d]; layer++)
 			{
-				center - u * 0.5f - w * 0.5f,
-				center + u * 0.5f - w * 0.5f,
-				center + u * 0.5f + w * 0.5f,
-				center - u * 0.5f + w * 0.5f,
-			};
-			// Godot toma como cara frontal la que se ve en sentido horario: el producto
-			// vectorial del triángulo debe apuntar hacia dentro del cubo.
-			if ((quad[1] - quad[0]).Cross(quad[2] - quad[0]).Dot(n) > 0)
-				Array.Reverse(quad);
-			result[f] = quad;
+				for (int a = 0; a < sizeU; a++)
+				{
+					for (int b = 0; b < sizeW; b++)
+					{
+						var p = new Vector3I();
+						p[d] = layer;
+						p[u] = min[u] + a;
+						p[w] = min[w] + b;
+						mask[a, b] = cells.TryGetValue(p, out Voxel v) && !cells.ContainsKey(p + n) ? v.Color + 1 : 0;
+					}
+				}
+				for (int a = 0; a < sizeU; a++)
+				{
+					for (int b = 0; b < sizeW; b++)
+					{
+						int key = mask[a, b];
+						if (key == 0)
+							continue;
+						int width = 1;
+						while (a + width < sizeU && mask[a + width, b] == key)
+							width++;
+						int height = 1;
+						while (b + height < sizeW && RowMatches(mask, a, width, b + height, key))
+							height++;
+						for (int i = 0; i < width; i++)
+							for (int j = 0; j < height; j++)
+								mask[a + i, b + j] = 0;
+						yield return (Quad(d, u, w, layer + (n[d] > 0 ? 1 : 0), min[u] + a, min[w] + b, width, height, n), n, (byte)(key - 1));
+					}
+				}
+			}
 		}
-		return result;
+	}
+
+	private static bool RowMatches(int[,] mask, int a, int width, int b, int key)
+	{
+		for (int i = 0; i < width; i++)
+			if (mask[a + i, b] != key)
+				return false;
+		return true;
+	}
+
+	/// <summary>Cuadrilátero en el plano <paramref name="plane"/> del eje d, ordenado para que Godot lo vea de frente.</summary>
+	private static Vector3[] Quad(int d, int u, int w, int plane, int a, int b, int width, int height, Vector3I n)
+	{
+		Vector3 Point(int du, int dw)
+		{
+			var p = new Vector3();
+			p[d] = plane;
+			p[u] = a + du;
+			p[w] = b + dw;
+			return p;
+		}
+		Vector3[] quad = { Point(0, 0), Point(width, 0), Point(width, height), Point(0, height) };
+		// Godot toma como cara frontal la que se ve en sentido horario: el producto
+		// vectorial del triángulo debe apuntar hacia dentro del volumen.
+		if ((quad[1] - quad[0]).Cross(quad[2] - quad[0]).Dot(new Vector3(n.X, n.Y, n.Z)) > 0)
+			Array.Reverse(quad);
+		return quad;
 	}
 
 	private static Material MakeMaterial(string shader, float metallic, float roughness, float emission)

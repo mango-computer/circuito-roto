@@ -43,9 +43,9 @@ public partial class AudioDirector : Node
 	{
 		ProcessMode = ProcessModeEnum.Always;
 		EnsureBuses();
-		_library ??= SfxSynth.BuildLibrary();
-		_calm ??= SfxSynth.Music(false);
-		_combat ??= SfxSynth.Music(true);
+		_library ??= PerfProbe.Measure("sonidos sintetizados", SfxSynth.BuildLibrary);
+		_calm ??= PerfProbe.Measure("música tranquila", () => SfxSynth.Music(false));
+		_combat ??= PerfProbe.Measure("música de combate", () => SfxSynth.Music(true));
 		for (int i = 0; i < Voices3D; i++)
 		{
 			var v = new AudioStreamPlayer3D { Bus = "SFX", UnitSize = 18.0f, MaxDistance = 90.0f, AttenuationFilterCutoffHz = 20500 };
@@ -62,6 +62,12 @@ public partial class AudioDirector : Node
 		_combatPlayer = new AudioStreamPlayer { Stream = _combat, Bus = "Music", VolumeDb = -60.0f, Autoplay = true };
 		AddChild(_calmPlayer);
 		AddChild(_combatPlayer);
+		// Las dos pistas duran lo mismo y se relanzan juntas al terminar (ver SfxSynth.ToWav).
+		_calmPlayer.Finished += () =>
+		{
+			_calmPlayer.Play();
+			_combatPlayer.Play();
+		};
 		// El oyente va con la cámara, a ras de suelo en el punto que sigue.
 		if (GetParent().GetNodeOrNull<Node3D>("CameraRig") is Node3D rig)
 		{

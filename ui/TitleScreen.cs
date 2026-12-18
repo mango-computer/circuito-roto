@@ -14,9 +14,36 @@ public partial class TitleScreen : Node3D
 
 	public override void _Ready()
 	{
+		Input.MouseMode = Input.MouseModeEnum.Visible;
+		if (OS.HasFeature("mobile"))
+			BuildBehindNotice();
+		else
+			Build();
+	}
+
+	private void Build()
+	{
 		BuildScene();
 		BuildUi();
-		Input.MouseMode = Input.MouseModeEnum.Visible;
+		Settings.ApplyQuality(this);
+	}
+
+	/// <summary>
+	/// En móvil, el primer arranque compila los shaders en el driver (~20 s en una GPU PowerVR) y la
+	/// pantalla se queda quieta: se avisa antes de montar la escena. Después la caché de pipelines lo
+	/// deja en un instante y el aviso apenas se ve.
+	/// </summary>
+	private async void BuildBehindNotice()
+	{
+		var layer = new CanvasLayer { Layer = 100 };
+		layer.AddChild(UiKit.LoadingScreen("Preparando gráficos…\n(la primera vez tarda un poco)"));
+		AddChild(layer);
+		for (int i = 0; i < 2; i++)
+			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		Build();
+		for (int i = 0; i < 4; i++)
+			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		layer.QueueFree();
 	}
 
 	private void BuildScene()
@@ -96,6 +123,8 @@ public partial class TitleScreen : Node3D
 
 	public override void _Process(double delta)
 	{
+		if (_cam == null)
+			return; // En móvil la escena se monta unos fotogramas después.
 		_time += (float)delta;
 		PlaceCamera();
 		foreach (RobotRig r in _walkers)

@@ -16,7 +16,7 @@ public partial class DialogueBox : CanvasLayer
 
 	public RichTextLabel TextLabel { get; private set; }
 	public Label NameLabel { get; private set; }
-	public Label ContinueMark { get; private set; }
+	public Control ContinueMark { get; private set; }
 	public VBoxContainer ChoicesBox { get; private set; }
 	public bool Typing { get; private set; }
 	public bool ChoicesVisible => _choicesVisible;
@@ -74,6 +74,8 @@ public partial class DialogueBox : CanvasLayer
 			Msaa3D = OS.HasFeature("mobile") ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa2X,
 		};
 		container.AddChild(_portraitViewport);
+		if (DebugFlags.Has("sin_retrato"))
+			_portraitViewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
 		_portraitStage = new Node3D();
 		_portraitViewport.AddChild(_portraitStage);
 		_portraitStage.AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-30, 30, 0), LightEnergy = 1.4f });
@@ -116,9 +118,19 @@ public partial class DialogueBox : CanvasLayer
 		ChoicesBox = new VBoxContainer();
 		ChoicesBox.AddThemeConstantOverride("separation", 6);
 		column.AddChild(ChoicesBox);
-		ContinueMark = new Label { Text = "▼", HorizontalAlignment = HorizontalAlignment.Right };
-		ContinueMark.AddThemeColorOverride("font_color", new Color(0.5f, 0.9f, 1.0f));
+		// Triángulo dibujado, no el carácter ▼: no está en la fuente y buscarlo en las del sistema
+		// bloqueaba un móvil Android ~20 s.
+		ContinueMark = new DownArrow { Color = new Color(0.5f, 0.9f, 1.0f), CustomMinimumSize = new Vector2(18, 14), SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
 		column.AddChild(ContinueMark);
+	}
+
+	/// <summary>Marca de "toca para seguir": un triángulo que apunta hacia abajo.</summary>
+	private partial class DownArrow : Control
+	{
+		public Color Color { get; set; } = Colors.White;
+
+		public override void _Draw() =>
+			DrawColoredPolygon(new[] { Vector2.Zero, new Vector2(Size.X, 0), new Vector2(Size.X / 2.0f, Size.Y) }, Color);
 	}
 
 	private static StyleBoxFlat Panel(Color bg, Color border) => new()

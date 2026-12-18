@@ -49,21 +49,43 @@ public static class Settings
 			ApplyQuality(tree.CurrentScene);
 	}
 
-	/// <summary>Aplica la calidad a una escena (la llama el nivel al cargar y el menú al cambiarla).</summary>
+	/// <summary>
+	/// Aplica la calidad a una escena (la llaman el título y el nivel al cargar, y el menú al cambiarla).
+	/// El modo rendimiento (de serie en móvil) quita lo que más cuesta en una GPU de móvil: antialiasing,
+	/// resplandor, la mitad de los cortes de sombra, las luces de las farolas y triángulos lejanos (LOD).
+	/// </summary>
 	public static void ApplyQuality(Node scene)
 	{
 		Viewport vp = scene.GetViewport();
 		vp.Msaa3D = Performance ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa2X;
-		// En móvil el 3D se dibuja al 70 % y se reescala con FSR: las pantallas tienen muchos píxeles
-		// (2856x1280 en un Pixel 9 Pro) y la interfaz sigue a resolución completa.
+		// En móvil el 3D se dibuja a menos resolución y se reescala (FSR solo existe en Forward+, así que
+		// bilineal): las pantallas tienen muchos píxeles (2400x1080) y la interfaz sigue a resolución completa.
 		bool mobile = OS.HasFeature("mobile");
-		vp.Scaling3DMode = mobile ? Viewport.Scaling3DModeEnum.Fsr : Viewport.Scaling3DModeEnum.Bilinear;
-		vp.Scaling3DScale = mobile ? 0.7f : 1.0f;
+		vp.Scaling3DMode = Viewport.Scaling3DModeEnum.Bilinear;
+		vp.Scaling3DScale = !mobile ? 1.0f : Performance ? 0.6f : 0.8f;
+		vp.MeshLodThreshold = Performance ? 8.0f : 1.0f;
 		bool forwardPlus = RenderingServer.GetCurrentRenderingMethod() == "forward_plus";
-		if (scene.GetNodeOrNull<WorldEnvironment>("WorldEnvironment")?.Environment is Environment env)
+		if (First<WorldEnvironment>(scene)?.Environment is Environment env)
+		{
 			env.SsaoEnabled = !Performance && forwardPlus;
-		if (scene.GetNodeOrNull<DirectionalLight3D>("Sun") is DirectionalLight3D sun)
-			sun.DirectionalShadowMaxDistance = Performance ? 100.0f : 140.0f;
+			env.GlowEnabled = !Performance;
+		}
+		if (First<DirectionalLight3D>(scene) is DirectionalLight3D sun)
+		{
+			sun.DirectionalShadowMode = Performance
+				? DirectionalLight3D.ShadowMode.Parallel2Splits
+				: DirectionalLight3D.ShadowMode.Parallel4Splits;
+			if (sun.Name == "Sun") // El sol de la ciudad; el del título conserva su distancia.
+				sun.DirectionalShadowMaxDistance = Performance ? 100.0f : 140.0f;
+		}
+		scene.GetTree().CallGroup("street_lights", StreetLight.MethodName.ApplyQuality);
+	}
+
+	/// <summary>Primer nodo de un tipo del motor dentro de la escena (también los creados por código).</summary>
+	private static T First<T>(Node scene) where T : Node
+	{
+		Godot.Collections.Array<Node> found = scene.FindChildren("*", typeof(T).Name, true, false);
+		return found.Count > 0 ? (T)found[0] : null;
 	}
 
 	private static void Apply()

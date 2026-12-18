@@ -13,9 +13,13 @@ public partial class Level : Node3D
 	{
 		BakeNavigationIfEmpty();
 		Settings.ApplyQuality(this);
+		if (DebugFlags.Has("sin_niebla") && GetNodeOrNull<WorldEnvironment>("WorldEnvironment")?.Environment is Environment env)
+			env.FogEnabled = false;
+		if (DebugFlags.Has("sin_sombras") && GetNodeOrNull<DirectionalLight3D>("Sun") is DirectionalLight3D sun)
+			sun.ShadowEnabled = false;
 		var player = GetTree().GetFirstNodeInGroup("player") as Node3D;
 		Vector3 at = player?.GlobalPosition ?? Vector3.Zero;
-		GetNodeOrNull<FxDirector>("FxDirector")?.WarmUp(at);
+		PerfProbe.Measure("precalentar efectos", () => GetNodeOrNull<FxDirector>("FxDirector")?.WarmUp(at));
 		GetNodeOrNull<CameraRig>("CameraRig")?.Snap();
 		FadeIn();
 		if (IntroObjective != "")

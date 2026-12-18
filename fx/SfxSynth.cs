@@ -27,7 +27,7 @@ public static class SfxSynth
 		var rng = new Random(layers.Length * 7919 + n);
 		foreach (Layer l in layers)
 			Render(l, mix, rng);
-		return ToWav(mix, false);
+		return ToWav(mix);
 	}
 
 	private static void Render(Layer l, float[] mix, Random rng)
@@ -63,7 +63,12 @@ public static class SfxSynth
 		}
 	}
 
-	public static AudioStreamWav ToWav(float[] samples, bool loop)
+	/// <summary>
+	/// Muestras en [-1, 1] a un WAV de 16 bits. Sin bucle nativo: en Android (Xiaomi con PowerVR) el
+	/// bucle de un AudioStreamWav generado por código abortaba el proceso al llegar al final de la pista.
+	/// La música se repite volviéndola a lanzar (AudioDirector).
+	/// </summary>
+	public static AudioStreamWav ToWav(float[] samples)
 	{
 		var bytes = new byte[samples.Length * 2];
 		for (int i = 0; i < samples.Length; i++)
@@ -72,13 +77,7 @@ public static class SfxSynth
 			bytes[i * 2] = (byte)(v & 0xff);
 			bytes[i * 2 + 1] = (byte)((v >> 8) & 0xff);
 		}
-		var wav = new AudioStreamWav { Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = Rate, Stereo = false, Data = bytes };
-		if (loop)
-		{
-			wav.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
-			wav.LoopEnd = samples.Length;
-		}
-		return wav;
+		return new AudioStreamWav { Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = Rate, Stereo = false, Data = bytes };
 	}
 
 	/// <summary>Todos los efectos del juego, por nombre (los que pide Events.Sound).</summary>
@@ -166,7 +165,7 @@ public static class SfxSynth
 				AddNoise(mix, tb, 0.03f, 0.06f, 9000, rng);
 			}
 		}
-		return ToWav(mix, true);
+		return ToWav(mix);
 	}
 
 	private static void AddTone(float[] mix, float start, float dur, float freq, float vol, Wave wave, float attack, float lowPass = 0, float endFreq = 0)

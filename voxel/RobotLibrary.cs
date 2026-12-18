@@ -53,7 +53,7 @@ public static class RobotLibrary
 			return cached;
 		if (!Defs.TryGetValue(id, out RobotDef def))
 			throw new ArgumentException($"Robot desconocido: {id}");
-		RobotMeshes built = Build(def);
+		RobotMeshes built = PerfProbe.Measure($"mallas del robot {id}", () => Build(def));
 		Cache[id] = built;
 		return built;
 	}

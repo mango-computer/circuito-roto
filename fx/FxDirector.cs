@@ -24,6 +24,8 @@ public partial class FxDirector : Node3D
 
 	public override void _Ready()
 	{
+		if (DebugFlags.Has("sin_particulas"))
+			return; // Sin efectos: ni piscinas ni eventos.
 		foreach ((string kind, (string path, int pool, float _)) in Kinds)
 		{
 			var scene = GD.Load<PackedScene>(path);

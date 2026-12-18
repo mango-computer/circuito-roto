@@ -108,6 +108,19 @@ public static class UiKit
 		return slider;
 	}
 
+	/// <summary>Pantalla completa oscura con un texto de espera que bloquea los clics y toques.</summary>
+	public static Control LoadingScreen(string text = "Cargando la ciudad…")
+	{
+		var root = new ColorRect { Color = new Color(0.03f, 0.04f, 0.06f), MouseFilter = Control.MouseFilterEnum.Stop };
+		root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+		var label = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+		label.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+		label.AddThemeFontSizeOverride("font_size", 34);
+		label.AddThemeColorOverride("font_color", Accent);
+		root.AddChild(label);
+		return root;
+	}
+
 	public static void PopIn(Control panel)
 	{
 		panel.PivotOffset = panel.Size / 2.0f;

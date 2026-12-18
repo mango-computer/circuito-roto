@@ -27,6 +27,10 @@ public partial class GameFlow : Node
 	public override void _Ready()
 	{
 		ProcessMode = ProcessModeEnum.Always; // Tiene que oír "pausa" con el árbol pausado.
+		// Sin búsqueda de letras en las fuentes del sistema: en Android (probado en un Xiaomi) un carácter
+		// que no está en la fuente bloqueaba el juego ~20 s y disparaba la memoria. Lo que falte sale como caja.
+		if (ThemeDB.FallbackFont is FontFile font)
+			font.AllowSystemFallback = false;
 		Settings.Load();
 		Machine = new StateMachine<GameFlow>(this, "flujo")
 			.Add(new TitleState())
@@ -45,6 +49,8 @@ public partial class GameFlow : Node
 		Events.Bus.CheckpointReached += _ => Autosave();
 		Events.Bus.RelaysChanged += (_, _) => Autosave();
 		Events.Bus.GameWon += _ => SaveGame.Delete();
+		if (PerfProbe.Enabled)
+			AddChild(new PerfProbe());
 		// La escena principal aún no está en el árbol: se decide el estado inicial al final del fotograma.
 		Callable.From(ChooseFirstState).CallDeferred();
 	}
@@ -53,7 +59,13 @@ public partial class GameFlow : Node
 	private void ChooseFirstState()
 	{
 		if (GetTree().CurrentScene?.SceneFilePath == TitleScene)
+		{
 			Machine.Start<TitleState>();
+			// Solo para probar en un móvil sin tocarlo: con user://autostart (adb shell run-as <paquete>
+			// touch files/autostart) una versión de depuración empieza partida sola.
+			if (OS.IsDebugBuild() && FileAccess.FileExists("user://autostart"))
+				GetTree().CreateTimer(2.0).Timeout += StartNewGame;
+		}
 		else
 			Machine.Start<PlayingState>();
 	}
@@ -72,25 +84,50 @@ public partial class GameFlow : Node
 
 	public void StartNewGame()
 	{
-		GameState.Instance.NewGame();
-		GetTree().Paused = false;
-		GetTree().ChangeSceneToFile(LevelScene);
-		Machine.Request<PlayingState>();
-		Machine.Update(0.0);
+		if (_loading != null)
+			return; // Ya se está cargando (toques repetidos mientras tanto).
+		PerfProbe.Measure("nueva partida (estado)", GameState.Instance.NewGame);
+		LoadLevel();
 	}
 
 	/// <summary>Carga el autoguardado y vuelve a la ciudad en la última estación de carga.</summary>
 	public bool ContinueGame()
 	{
+		if (_loading != null)
+			return true;
 		SaveData data = SaveGame.Load();
 		if (data == null)
 			return false;
 		GameState.Instance.Restore(data);
+		LoadLevel();
+		return true;
+	}
+
+	private CanvasLayer _loading;
+
+	/// <summary>
+	/// Va a la ciudad detrás de una pantalla de "Cargando…". En un móvil el primer fotograma de la ciudad
+	/// puede tardar varios segundos (el driver prepara los shaders) y, sin aviso, parece que el juego se
+	/// ha colgado. La pantalla también se traga los toques que llegan mientras tanto.
+	/// </summary>
+	private async void LoadLevel()
+	{
 		GetTree().Paused = false;
-		GetTree().ChangeSceneToFile(LevelScene);
+		_loading = new CanvasLayer { Layer = 100 };
+		_loading.AddChild(UiKit.LoadingScreen());
+		AddChild(_loading);
+		// Dos fotogramas para que "Cargando…" llegue a la pantalla antes del trabajo pesado.
+		for (int i = 0; i < 2; i++)
+			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		PackedScene level = PerfProbe.Measure("cargar la ciudad", () => GD.Load<PackedScene>(LevelScene));
+		PerfProbe.Measure("instanciar la ciudad", () => GetTree().ChangeSceneToPacked(level));
 		Machine.Request<PlayingState>();
 		Machine.Update(0.0);
-		return true;
+		// Se quita cuando la ciudad ya se ha dibujado un par de veces.
+		for (int i = 0; i < 3; i++)
+			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		_loading.QueueFree();
+		_loading = null;
 	}
 
 	private void Autosave()

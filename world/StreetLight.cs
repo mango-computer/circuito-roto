@@ -23,11 +23,22 @@ public partial class StreetLight : Node3D
 		AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.5f, 0.15f, 0.7f) }, MaterialOverride = _lampMat, Position = new Vector3(0, 5.8f, -1.4f) });
 		_light = new OmniLight3D { LightColor = LightColor, LightEnergy = Energy, OmniRange = 14.0f, OmniAttenuation = 1.4f, Position = new Vector3(0, 5.4f, -1.4f) };
 		AddChild(_light);
+		ApplyQuality();
 	}
+
+	/// <summary>
+	/// En modo rendimiento la farola no ilumina el suelo (el foco emisivo se sigue viendo): decenas de
+	/// luces puntuales encarecen cada píxel en una GPU de móvil. Al final, si la ciudad se enciende, sí.
+	/// </summary>
+	public void ApplyQuality() => _light.Visible = !Settings.Performance || _litByStory;
+
+	private bool _litByStory;
 
 	/// <summary>Cambia la luz con un pequeño retraso (para que la ciudad se encienda o apague en cadena).</summary>
 	public void SetLit(float energyScale, Color color, double delay)
 	{
+		_litByStory = energyScale > 0.0f;
+		ApplyQuality();
 		Tween t = CreateTween();
 		t.TweenInterval(delay);
 		t.TweenProperty(_light, "light_energy", Energy * energyScale, 0.6);
