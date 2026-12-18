@@ -86,6 +86,10 @@ public partial class DialogueBox : CanvasLayer
 		var textPanel = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
 		textPanel.AddThemeStyleboxOverride("panel", Panel(new Color(0.05f, 0.06f, 0.09f, 0.9f), new Color(0.3f, 0.5f, 0.6f)));
 		bottom.AddChild(textPanel);
+		// Los paneles se quedan el clic del ratón (no llega a _UnhandledInput): lo atienden aquí.
+		textPanel.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
+		textPanel.GuiInput += OnPanelInput;
+		_portraitFrame.GuiInput += OnPanelInput;
 		var margin = new MarginContainer();
 		foreach (string side in new[] { "left", "right", "top", "bottom" })
 			margin.AddThemeConstantOverride("margin_" + side, 18);
@@ -96,7 +100,8 @@ public partial class DialogueBox : CanvasLayer
 		NameLabel = new Label();
 		NameLabel.AddThemeFontSizeOverride("font_size", 24);
 		column.AddChild(NameLabel);
-		TextLabel = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+		// Ignora el ratón para que el clic llegue al panel (que avanza el diálogo).
+		TextLabel = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
 		TextLabel.AddThemeFontSizeOverride("normal_font_size", 24);
 		TextLabel.AddThemeColorOverride("default_color", new Color(0.95f, 0.95f, 0.98f));
 		column.AddChild(TextLabel);
@@ -157,6 +162,20 @@ public partial class DialogueBox : CanvasLayer
 		_typeTween.Finished += FinishTyping;
 		if (_portraitRig != null)
 			_portraitRig.Recoil(0.25f); // Un pequeño gesto al empezar a hablar.
+	}
+
+	/// <summary>Clic en el cuadro: termina de escribir el texto o pasa a la siguiente línea.</summary>
+	private void OnPanelInput(InputEvent e)
+	{
+		if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } || _choicesVisible)
+			return;
+		if (Time.GetTicksMsec() - _openedMsec < 150)
+			return;
+		GetViewport().SetInputAsHandled();
+		if (Typing)
+			FinishTyping();
+		else if (ContinueMark.Visible)
+			RequestAdvance();
 	}
 
 	public void ShowChoices(List<DialogueChoice> choices)

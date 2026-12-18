@@ -303,6 +303,17 @@ public partial class Playtest : SceneTree
 		Shot("dialogo_opciones");
 		Rect2 rect = dm.Box.ChoicesBox.GetGlobalRect();
 		Log($"opciones: {dm.Box.ChoicesBox.GetChildCount()}, borde inferior {rect.End.Y:0} de {Root.GetVisibleRect().Size.Y:0}");
+		// Clic con el ratón sobre la primera opción y luego sobre el texto para avanzar.
+		Vector2 option = dm.Box.ChoicesBox.GetChild<Control>(0).GetGlobalRect().GetCenter();
+		Click(option);
+		await Seconds(0.2);
+		string before = dm.Box.TextLabel.Text;
+		for (int i = 0; i < 3; i++)
+		{
+			Click(dm.Box.TextLabel.GetGlobalRect().GetCenter());
+			await Seconds(0.25);
+		}
+		Log($"clic en opción y en el texto: el diálogo {(dm.Box.TextLabel.Text != before ? "avanza" : "NO avanza")} (nodo {dm.Runner?.CurrentId})");
 	}
 
 	// --- Recorrido a pie por la malla de navegación ---
@@ -816,6 +827,13 @@ public partial class Playtest : SceneTree
 		Vector2 screen = cam.UnprojectPosition(world + Vector3.Up * 2.6f);
 		Root.WarpMouse(screen);
 		Input.ParseInputEvent(new InputEventMouseMotion { Position = screen, GlobalPosition = screen });
+	}
+
+	private static void Click(Vector2 at)
+	{
+		Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+		Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = at, GlobalPosition = at });
+		Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at });
 	}
 
 	private async Task Frame() => await ToSignal(this, SceneTree.SignalName.ProcessFrame);
