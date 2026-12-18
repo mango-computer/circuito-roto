@@ -29,6 +29,7 @@ public partial class Playtest : SceneTree
 		_scenarios["perf"] = Perf;
 		_scenarios["boss"] = BossShots;
 		_scenarios["dialogue"] = DialogueShot;
+		_scenarios["about"] = AboutShot;
 		string[] args = OS.GetCmdlineUserArgs();
 		string name = args.Length > 0 ? args[0] : "arena";
 		_ = Run(name);
@@ -324,6 +325,38 @@ public partial class Playtest : SceneTree
 			await Seconds(0.25);
 		}
 		Log($"clic en opción y en el texto: el diálogo {(dm.Box.TextLabel.Text != before ? "avanza" : "NO avanza")} (nodo {dm.Runner?.CurrentId})");
+	}
+
+	/// <summary>Pantalla About Us del menú de inicio, abierta con un clic en su botón.</summary>
+	private async Task AboutShot()
+	{
+		// Con partida guardada el menú tiene seis botones: el caso más largo.
+		SaveGame.Write(SaveGame.Path, new SaveData());
+		await Load("res://ui/title_screen.tscn");
+		await Seconds(0.8);
+		Shot("titulo_seis_botones");
+		foreach (Node n in CurrentScene.FindChildren("*", "Button", true, false))
+			if (n is Button s && s.Text == "Salir")
+				Log($"botón Salir: borde inferior {s.GetGlobalRect().End.Y:0} de 720");
+		SaveGame.Delete();
+		foreach (Node n in CurrentScene.FindChildren("*", "Button", true, false))
+		{
+			if (n is Button b && b.Text == "About Us")
+			{
+				Click(b.GetGlobalRect().GetCenter());
+				break;
+			}
+		}
+		await Seconds(0.6);
+		Shot("about_us");
+		foreach (Node n in CurrentScene.FindChildren("*", "Button", true, false))
+			if (n is Button v && v.Text == "Volver")
+				Log($"botón Volver: borde inferior {v.GetGlobalRect().End.Y:0} de 720");
+		var texts = new List<string>();
+		foreach (Node n in CurrentScene.FindChildren("*", "Label", true, false))
+			if (n is Label l && l.IsVisibleInTree())
+				texts.Add(l.Text.Split('\n')[0]);
+		Log($"textos visibles: {string.Join(" | ", texts)}");
 	}
 
 	// --- Recorrido a pie por la malla de navegación ---

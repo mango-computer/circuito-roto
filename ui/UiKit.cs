@@ -82,7 +82,7 @@ public static class UiKit
 
 	public static Button Button(Container parent, string text, Action onPressed)
 	{
-		var b = new Button { Text = text, CustomMinimumSize = new Vector2(0, 48), FocusMode = Control.FocusModeEnum.All };
+		var b = new Button { Text = text, CustomMinimumSize = new Vector2(0, 44), FocusMode = Control.FocusModeEnum.All };
 		b.Pressed += () =>
 		{
 			Events.Sound("ui_accept", Vector3.Zero);

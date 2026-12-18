@@ -1,5 +1,7 @@
 # Circuito Roto
 
+Demo creada por Jose Andres Morales.
+
 Demo 3D de acción con **vista ortogonal** hecha en **Godot 4.8 con C#**. Eres T-7, un robot de
 mantenimiento que despierta en una ciudad tomada por NODO, la inteligencia que la gestionaba.
 Reinicia los tres repetidores de señal, decide qué hacer con las máquinas que encuentras y

@@ -113,11 +113,11 @@ public partial class TitleScreen : Node3D
 		_ui = new Control { Theme = UiKit.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
 		_ui.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 		layer.AddChild(_ui);
-		var left = new VBoxContainer { Position = new Vector2(70, 90), CustomMinimumSize = new Vector2(440, 0) };
+		var left = new VBoxContainer { Position = new Vector2(70, 46), CustomMinimumSize = new Vector2(440, 0) };
 		left.AddThemeConstantOverride("separation", 12);
 		_ui.AddChild(left);
 		var title = new Label { Text = "CIRCUITO\nROTO" };
-		title.AddThemeFontSizeOverride("font_size", 84);
+		title.AddThemeFontSizeOverride("font_size", 76);
 		title.AddThemeColorOverride("font_color", new Color(0.45f, 0.92f, 1.0f));
 		title.AddThemeConstantOverride("outline_size", 18);
 		title.AddThemeColorOverride("font_outline_color", new Color(0.02f, 0.05f, 0.1f));
@@ -128,9 +128,9 @@ public partial class TitleScreen : Node3D
 		subtitle.AddThemeConstantOverride("outline_size", 8);
 		subtitle.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.8f));
 		left.AddChild(subtitle);
-		left.AddChild(new Control { CustomMinimumSize = new Vector2(0, 30) });
+		left.AddChild(new Control { CustomMinimumSize = new Vector2(0, 12) });
 		_menu = new VBoxContainer();
-		_menu.AddThemeConstantOverride("separation", 10);
+		_menu.AddThemeConstantOverride("separation", 8);
 		left.AddChild(_menu);
 		ShowMain();
 		var credit = new Label { Text = "Godot 4.8 · C# · Ciudad: Quaternius (CC0) · Explosiones: BinbunVFX (CC0)" };
@@ -156,6 +156,7 @@ public partial class TitleScreen : Node3D
 		Button play = UiKit.Button(_menu, "Nueva partida", () => GameFlow.Instance.StartNewGame());
 		UiKit.Button(_menu, "Opciones", ShowOptions);
 		UiKit.Button(_menu, "Controles", ShowControls);
+		UiKit.Button(_menu, "About Us", ShowAbout);
 		UiKit.Button(_menu, "Salir", () => GetTree().Quit());
 		if (!SaveGame.Exists())
 			play.CallDeferred(Control.MethodName.GrabFocus);
@@ -177,6 +178,25 @@ public partial class TitleScreen : Node3D
 		perf.Toggled += Settings.SetPerformance;
 		c.AddChild(perf);
 		UiKit.Button(_menu, "Volver", ShowMain).CallDeferred(Control.MethodName.GrabFocus);
+	}
+
+	private void ShowAbout()
+	{
+		ClearMenu();
+		var panel = new PanelContainer { CustomMinimumSize = new Vector2(620, 0) };
+		_menu.AddChild(panel);
+		var c = new VBoxContainer();
+		c.AddThemeConstantOverride("separation", 8);
+		panel.AddChild(c);
+		UiKit.Title(c, "ABOUT US", 30);
+		UiKit.Text(c, "Demo creada por Jose Andres Morales", 24).AddThemeColorOverride("font_color", new Color(1.0f, 0.85f, 0.4f));
+		UiKit.Text(c, "Circuito Roto · Godot 4.8 con C# (.NET 10)", 18);
+		UiKit.Text(c,
+			"Ciudad: Downtown City MegaKit de Quaternius (CC0)\n" +
+			"Explosiones: Explosion FX de BinbunVFX (CC0)\n" +
+			"Robots: modelos de vóxeles de MagicaVoxel\n" +
+			"Efectos de sonido y música: sintetizados por código", 16);
+		UiKit.Button(c, "Volver", ShowMain).CallDeferred(Control.MethodName.GrabFocus);
 	}
 
 	private void ShowControls()
