@@ -9,6 +9,8 @@ enfréntate al Gólem en la Plaza Central. Tres finales según lo que digas y ha
 
 ## Cómo jugar
 
+Antes de abrirlo por primera vez, descarga los robots (ver [Robots de vóxeles](#robots-de-vóxeles)).
+
 ```bash
 PATH=$HOME/dotnet10:$PATH dotnet build "Circuito Roto.csproj"
 ~/godot/godot.sh --path .
@@ -126,6 +128,20 @@ La galería de robots: `~/godot/godot.sh --path . --script res://tools/RobotGall
 
 - Downtown City MegaKit (Quaternius), CC0: `assets/city`.
 - Explosion FX Free (BinbunVFX), CC0: `assets/vfx`.
-- Robots de vóxeles (`assets/robots/*.vox`): **licencia pendiente de confirmar**; los paquetes no
-  incluían archivo de licencia. Antes de publicar la demo hay que comprobarla en la página de
-  descarga o sustituirlos.
+- Robots de vóxeles (`assets/robots/*.vox`): de **Max Parata**,
+  [Voxel Robot assets for free](https://maxparata.itch.io/voxel-mechas). Se pueden usar en
+  cualquier proyecto, pero el autor no permite redistribuirlos, así que **no están en este
+  repositorio**: descárgalos tú (ver abajo).
+- Addon `godot_ai` (MIT): `addons/godot_ai`.
+
+### Robots de vóxeles
+
+1. Descarga gratis los nueve robots de <https://maxparata.itch.io/voxel-mechas> («Name your own
+   price», sirve 0 €): Mecha 01, Mech Golem, Quadruped Tank, Field Fighter, Mecha Trooper,
+   MobileStorageBot, Companion-bot, Recon bot y Arachnodroid.
+2. De cada archivo, copia solo el `.vox` de la carpeta `Package/` a `assets/robots/`. Los nombres
+   deben quedar así: `Arachnoid.vox`, `Companion-bot.vox`, `FieldFighter.vox`, `Mecha01.vox`,
+   `MechaGolem.vox`, `MechaTrooper.vox`, `MobileStorageBot.vox`, `QuadrupedTank.vox` y
+   `ReconBot.vox`.
+
+Gracias a Max Parata por los robots.

@@ -9,3 +9,5 @@ obj/
 shots/
 # Exportaciones
 build/
+# Robots de Max Parata: su licencia no permite redistribuirlos (ver README)
+assets/robots/*.vox
