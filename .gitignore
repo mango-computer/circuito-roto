@@ -1,5 +1,7 @@
 # Godot 4+
 .godot/
+# Configuración local del IDE
+.idea/
 /android/
 # .NET
 bin/
