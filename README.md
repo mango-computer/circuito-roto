@@ -1,5 +1,7 @@
 # Circuito Roto
 
+![Circuito Roto: pelea contra el Gólem en la Plaza Central, la pantalla de título y el Polígono Industrial](docs/portada.jpg)
+
 Demo creada por Jose Andres Morales.
 
 Demo 3D de acción con **vista ortogonal** hecha en **Godot 4.8 con C#**. Eres T-7, un robot de
