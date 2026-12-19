@@ -147,3 +147,25 @@ La galería de robots: `~/godot/godot.sh --path . --script res://tools/RobotGall
    `ReconBot.vox`.
 
 Gracias a Max Parata por los robots.
+
+## Galería
+
+Una partida de principio a fin (capturas del juego a 1280x720):
+
+<table>
+  <tr>
+    <td width="33%" align="center"><a href="docs/galeria/01-titulo.jpg"><img src="docs/galeria/01-titulo.jpg" alt="Pantalla de título"></a><br><sub>1. Pantalla de título</sub></td>
+    <td width="33%" align="center"><a href="docs/galeria/02-taller.jpg"><img src="docs/galeria/02-taller.jpg" alt="Chispa despierta a T-7 en el taller"></a><br><sub>2. Chispa despierta a T-7 en el taller</sub></td>
+    <td width="33%" align="center"><a href="docs/galeria/03-repetidor-mercado.jpg"><img src="docs/galeria/03-repetidor-mercado.jpg" alt="Defender el repetidor del Mercado"></a><br><sub>3. Defender el repetidor del Mercado</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="docs/galeria/04-decisiones.jpg"><img src="docs/galeria/04-decisiones.jpg" alt="Decidir qué hacer con las máquinas"></a><br><sub>4. Decidir qué hacer con las máquinas</sub></td>
+    <td width="33%" align="center"><a href="docs/galeria/05-puerto.jpg"><img src="docs/galeria/05-puerto.jpg" alt="El repetidor del Puerto, bajo ataque"></a><br><sub>5. El repetidor del Puerto, bajo ataque</sub></td>
+    <td width="33%" align="center"><a href="docs/galeria/06-nodo.jpg"><img src="docs/galeria/06-nodo.jpg" alt="NODO espera en la Plaza Central"></a><br><sub>6. NODO espera en la Plaza Central</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="docs/galeria/07-golem-fase-2.jpg"><img src="docs/galeria/07-golem-fase-2.jpg" alt="Fase 2 del Gólem: NODO llama a refuerzos"></a><br><sub>7. Fase 2 del Gólem: NODO llama a refuerzos</sub></td>
+    <td width="33%" align="center"><a href="docs/galeria/08-final.jpg"><img src="docs/galeria/08-final.jpg" alt="Uno de los tres finales"></a><br><sub>8. Uno de los tres finales</sub></td>
+    <td width="33%" align="center"><a href="docs/galeria/09-android-tactil.jpg"><img src="docs/galeria/09-android-tactil.jpg" alt="Controles táctiles de doble stick (Android)"></a><br><sub>9. Controles táctiles de doble stick (Android)</sub></td>
+  </tr>
+</table>
